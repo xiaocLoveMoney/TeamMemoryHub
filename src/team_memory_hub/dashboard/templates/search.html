@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block title %}TMH - Search Debug{% endblock %}
+
+{% block content %}
+<h2>Search Debug</h2>
+
+<form hx-post="/dashboard/search/run" hx-target="#search-results" hx-indicator="#search-loading">
+    <div class="grid">
+        <input type="text" name="query" placeholder="Enter search query..." required>
+        <select name="scope">
+            <option value="">All 范围s</option>
+            <option value="private">Private</option>
+            <option value="project">Project</option>
+            <option value="team">Team</option>
+        </select>
+        <button type="submit">Search</button>
+    </div>
+</form>
+
+<span id="search-loading" class="htmx-indicator" aria-busy="true">Searching...</span>
+
+<div id="search-results">
+    {% if results is defined %}
+    <h4>Results ({{ results | length }} found)</h4>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Summary</th>
+                <th>Score</th>
+                <th>范围</th>
+                <th>类别</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for r in results %}
+            <tr>
+                <td><code>{{ r.id }}</code></td>
+                <td>{{ r.summary[:80] }}</td>
+                <td>{{ "%.3f" | format(r.score) if r.score is defined else '-' }}</td>
+                <td>{{ r.scope }}</td>
+                <td>{{ r.category }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No results.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+</div>
+{% endblock %}

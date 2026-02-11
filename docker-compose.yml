@@ -1,0 +1,41 @@
+services:
+  tmh:
+    build: .
+    container_name: team-memory-hub
+    ports:
+      - "8000:8000"
+    volumes:
+      - tmh-data:/app/data
+    env_file:
+      - .env
+    environment:
+      - TMH_SERVER_HOST=0.0.0.0
+      - TMH_SERVER_PORT=8000
+      - TMH_DATABASE_PATH=/app/data/team_memory.db
+      - TMH_DATA_DIR=/app/data
+      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-change-me-in-production}
+      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
+      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
+      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
+      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-INFO}
+    depends_on:
+      - ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; r=httpx.get('http://localhost:8000/api/health'); assert r.status_code==200"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: tmh-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  tmh-data:
+  ollama-data:

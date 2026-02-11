@@ -1,0 +1,40 @@
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Summary</th>
+            <th>范围</th>
+            <th>类别</th>
+            <th>质量</th>
+            <th>Updated</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for m in memories %}
+        <tr>
+            <td><code>{{ m.id }}</code></td>
+            <td>{{ m.summary[:80] }}</td>
+            <td>{{ m.scope }}</td>
+            <td>{{ m.category }}</td>
+            <td><span class="badge badge-{{ m.quality }}">{{ m.quality }}</span></td>
+            <td>{{ m.updated_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No memories found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% if total > page_size %}
+<nav>
+    <ul>
+        {% if page > 1 %}
+        <li><a hx-get="/dashboard/memories/list?page={{ page - 1 }}" hx-target="#memory-list">Previous</a></li>
+        {% endif %}
+        <li>Page {{ page }} of {{ (total // page_size) + 1 }}</li>
+        {% if page * page_size < total %}
+        <li><a hx-get="/dashboard/memories/list?page={{ page + 1 }}" hx-target="#memory-list">Next</a></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}

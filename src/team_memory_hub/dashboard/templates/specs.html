@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}TMH - Specs & Proposals{% endblock %}
+
+{% block content %}
+<h2>Specs & Proposals</h2>
+
+<h3>Active Proposals</h3>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Title</th>
+            <th>状态</th>
+            <th>Author</th>
+            <th>Target Spec</th>
+            <th>Created</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for p in proposals %}
+        <tr>
+            <td><code>{{ p.id }}</code></td>
+            <td>{{ p.title }}</td>
+            <td>{{ p.status }}</td>
+            <td>{{ p.author_id }}</td>
+            <td>{{ p.target_spec }}</td>
+            <td>{{ p.created_at }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6">No proposals found.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

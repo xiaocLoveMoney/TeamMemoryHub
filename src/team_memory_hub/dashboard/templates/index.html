@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}TMH - Overview{% endblock %}
+
+{% block content %}
+<h2>System Overview</h2>
+
+<div class="stat-grid">
+    <article class="stat-card">
+        <h3>{{ stats.total_memories }}</h3>
+        <small>Total Memories</small>
+    </article>
+    <article class="stat-card">
+        <h3>{{ stats.total_users }}</h3>
+        <small>Users</small>
+    </article>
+    <article class="stat-card">
+        <h3>{{ stats.total_teams }}</h3>
+        <small>Teams</small>
+    </article>
+    <article class="stat-card">
+        <h3>{{ stats.total_projects }}</h3>
+        <small>Projects</small>
+    </article>
+</div>
+
+<div class="grid">
+    <article class="card">
+        <h4>质量 Distribution</h4>
+        <table>
+            <thead>
+                <tr><th>状态</th><th>Count</th></tr>
+            </thead>
+            <tbody>
+                {% for q in stats.quality_dist %}
+                <tr>
+                    <td><span class="badge badge-{{ q.quality }}">{{ q.quality }}</span></td>
+                    <td>{{ q.count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+    <article class="card">
+        <h4>Recent Activity</h4>
+        <table>
+            <thead>
+                <tr><th>Memory</th><th>Updated</th></tr>
+            </thead>
+            <tbody>
+                {% for m in stats.recent_memories %}
+                <tr>
+                    <td>{{ m.summary[:60] }}</td>
+                    <td>{{ m.updated_at }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </article>
+</div>
+{% endblock %}

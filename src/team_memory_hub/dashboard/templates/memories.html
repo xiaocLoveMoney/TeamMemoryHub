@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}TMH - Memories{% endblock %}
+
+{% block content %}
+<h2>Memory Browser</h2>
+
+<form hx-get="/dashboard/memories/list" hx-target="#memory-list" hx-indicator="#loading">
+    <div class="grid">
+        <select name="scope">
+            <option value="">All 范围s</option>
+            <option value="private" {% if filters.scope == 'private' %}selected{% endif %}>Private</option>
+            <option value="project" {% if filters.scope == 'project' %}selected{% endif %}>Project</option>
+            <option value="team" {% if filters.scope == 'team' %}selected{% endif %}>Team</option>
+        </select>
+        <select name="category">
+            <option value="">All Categories</option>
+            <option value="general">General</option>
+            <option value="decision">Decision</option>
+            <option value="experience">Experience</option>
+            <option value="bug_fix">Bug Fix</option>
+            <option value="architecture">Architecture</option>
+            <option value="coding_standard">Coding Standard</option>
+            <option value="workflow">Workflow</option>
+        </select>
+        <select name="quality">
+            <option value="">All 质量</option>
+            <option value="community">Community</option>
+            <option value="verified">Verified</option>
+            <option value="pinned">Pinned</option>
+            <option value="stale">Stale</option>
+            <option value="archived">Archived</option>
+        </select>
+        <button type="submit">Filter</button>
+    </div>
+</form>
+
+<span id="loading" class="htmx-indicator" aria-busy="true">Loading...</span>
+
+<div id="memory-list">
+    {% include "partials/memory_table.html" %}
+</div>
+{% endblock %}
