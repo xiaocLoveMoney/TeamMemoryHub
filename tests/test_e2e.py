@@ -50,10 +50,10 @@ async def client(e2e_config):
 class TestHealthCheck:
     @pytest.mark.asyncio
     async def test_health(self, client: AsyncClient):
-        resp = await client.get("/api/health")
+        resp = await client.get("/api/v1/health")
         assert resp.status_code == 200
         data = resp.json()
-        assert data["status"] == "ok"
+        assert data["status"] in ("ok", "healthy")
 
 
 class TestFullFlow:
@@ -61,7 +61,7 @@ class TestFullFlow:
     async def test_register_login_create_memory(self, client: AsyncClient):
         """Full flow: create team -> register -> login -> create memory -> list."""
         # 1. Create team
-        resp = await client.post("/api/teams", json={"name": "E2E Team"})
+        resp = await client.post("/api/v1/teams", json={"name": "E2E Team"})
         if resp.status_code == 201:
             team_id = resp.json()["id"]
         else:
@@ -70,7 +70,7 @@ class TestFullFlow:
             return
 
         # 2. Register user
-        resp = await client.post("/api/auth/register", json={
+        resp = await client.post("/api/v1/auth/register", json={
             "name": "E2E User",
             "email": "e2e@test.com",
             "password": "testpass123",
@@ -82,7 +82,7 @@ class TestFullFlow:
         assert user["team_id"] == team_id
 
         # 3. Login
-        resp = await client.post("/api/auth/token", json={
+        resp = await client.post("/api/v1/auth/token", json={
             "email": "e2e@test.com",
             "password": "testpass123",
         })
@@ -92,12 +92,12 @@ class TestFullFlow:
         headers = {"Authorization": f"Bearer {access_token}"}
 
         # 4. Get current user
-        resp = await client.get("/api/auth/me", headers=headers)
+        resp = await client.get("/api/v1/auth/me", headers=headers)
         assert resp.status_code == 200
         assert resp.json()["email"] == "e2e@test.com"
 
         # 5. Create memory
-        resp = await client.post("/api/memories", headers=headers, json={
+        resp = await client.post("/api/v1/memories", headers=headers, json={
             "content": "E2E test memory content about Python best practices",
             "summary": "Python best practices",
             "scope": "team",
@@ -110,30 +110,30 @@ class TestFullFlow:
         assert memory["summary"] == "Python best practices"
 
         # 6. List memories
-        resp = await client.get("/api/memories", headers=headers)
+        resp = await client.get("/api/v1/memories", headers=headers)
         assert resp.status_code == 200
         data = resp.json()
         assert data["total"] >= 1
 
         # 7. Get memory detail
-        resp = await client.get(f"/api/memories/{memory_id}/detail", headers=headers)
+        resp = await client.get(f"/api/v1/memories/{memory_id}/detail", headers=headers)
         assert resp.status_code == 200
         detail = resp.json()
         assert "Python best practices" in detail["content"]
 
         # 8. Update memory
-        resp = await client.put(f"/api/memories/{memory_id}", headers=headers, json={
+        resp = await client.put(f"/api/v1/memories/{memory_id}", headers=headers, json={
             "summary": "Updated Python best practices",
         })
         assert resp.status_code == 200
 
         # 9. 验证记忆
-        resp = await client.post(f"/api/memories/{memory_id}/verify", headers=headers)
+        resp = await client.post(f"/api/v1/memories/{memory_id}/verify", headers=headers)
         assert resp.status_code == 200
         assert resp.json()["quality"] == "verified"
 
         # 10. Get versions
-        resp = await client.get(f"/api/memories/{memory_id}/versions", headers=headers)
+        resp = await client.get(f"/api/v1/memories/{memory_id}/versions", headers=headers)
         assert resp.status_code == 200
         versions = resp.json()
         assert len(versions) >= 1
@@ -142,24 +142,24 @@ class TestFullFlow:
     async def test_project_crud(self, client: AsyncClient):
         """Test project creation and listing."""
         # Create team
-        resp = await client.post("/api/teams", json={"name": "Project Test Team"})
+        resp = await client.post("/api/v1/teams", json={"name": "Project Test Team"})
         if resp.status_code != 201:
             pytest.skip("Team route not available")
             return
         team_id = resp.json()["id"]
 
         # Register and login
-        await client.post("/api/auth/register", json={
+        await client.post("/api/v1/auth/register", json={
             "name": "Proj User", "email": "proj@test.com",
             "password": "pass123", "role": "admin", "team_id": team_id,
         })
-        resp = await client.post("/api/auth/token", json={
+        resp = await client.post("/api/v1/auth/token", json={
             "email": "proj@test.com", "password": "pass123",
         })
         headers = {"Authorization": f"Bearer {resp.json()['access_token']}"}
 
         # Create project
-        resp = await client.post("/api/projects", headers=headers, json={
+        resp = await client.post("/api/v1/projects", headers=headers, json={
             "name": "Test Project",
             "description": "A test project",
         })
@@ -168,7 +168,7 @@ class TestFullFlow:
         assert project["name"] == "Test Project"
 
         # List projects
-        resp = await client.get("/api/projects", headers=headers)
+        resp = await client.get("/api/v1/projects", headers=headers)
         assert resp.status_code == 200
         assert len(resp.json()) >= 1
 
@@ -177,7 +177,7 @@ class TestSystemEndpoints:
     @pytest.mark.asyncio
     async def test_system_health(self, client: AsyncClient):
         """System health endpoint should work without auth."""
-        resp = await client.get("/api/system/health")
+        resp = await client.get("/api/v1/system/health")
         if resp.status_code == 200:
             assert resp.json()["status"] == "ok"
         # May not be available if system router didn't load

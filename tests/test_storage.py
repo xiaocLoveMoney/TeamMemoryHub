@@ -51,7 +51,7 @@ class TestDatabase:
             "SELECT value FROM _meta WHERE key = 'schema_version'"
         )
         assert row is not None
-        assert int(row["value"]) == 2  # CURRENT_SCHEMA_VERSION
+        assert int(row["value"]) == 3  # CURRENT_SCHEMA_VERSION (V1.6)
 
     @pytest.mark.asyncio
     async def test_foreign_keys_enabled(self, db: Database):

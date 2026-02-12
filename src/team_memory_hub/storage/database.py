@@ -8,14 +8,15 @@ from typing import Any
 
 import aiosqlite
 
-from team_memory_hub.storage.migrations import v1, v1_5
+from team_memory_hub.storage.migrations import v1, v1_5, v1_6
 
 logger = logging.getLogger(__name__)
 
 # 架构版本常量
 SCHEMA_VERSION_V1 = 1
 SCHEMA_VERSION_V1_5 = 2
-CURRENT_SCHEMA_VERSION = SCHEMA_VERSION_V1_5
+SCHEMA_VERSION_V1_6 = 3
+CURRENT_SCHEMA_VERSION = SCHEMA_VERSION_V1_6
 
 
 class Database:
@@ -56,6 +57,12 @@ class Database:
             await v1_5.migrate(self._connection)
             await self._set_schema_version(SCHEMA_VERSION_V1_5)
             logger.info("V1.5 migration completed.")
+
+        if current_version < SCHEMA_VERSION_V1_6:
+            logger.info("Running V1.6 migration...")
+            await v1_6.migrate(self._connection)
+            await self._set_schema_version(SCHEMA_VERSION_V1_6)
+            logger.info("V1.6 migration completed.")
 
     async def _get_schema_version(self) -> int:
         """从 _meta 表获取当前架构版本。"""

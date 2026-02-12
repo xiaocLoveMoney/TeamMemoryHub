@@ -5,10 +5,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from enum import IntEnum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from team_memory_hub.storage.models import UserRole
+
+if TYPE_CHECKING:
+    from team_memory_hub.storage.database import Database
 
 
 class RoleLevel(IntEnum):
@@ -67,15 +71,77 @@ PERMISSIONS: dict[str, str] = {
 
     # API Key 管理（用户管理自己的密钥）
     "key:create": UserRole.MEMBER,
+
+    # ========== V1.6 管理后台权限 ==========
+
+    # 团队管理
+    "team:create": UserRole.ADMIN,
+    "team:update": UserRole.ADMIN,
+    "team:delete": UserRole.ADMIN,
+    "team:list": UserRole.MAINTAINER,
+
+    # 项目管理
+    "project:create": UserRole.MAINTAINER,
+    "project:update": UserRole.MAINTAINER,
+    "project:delete": UserRole.ADMIN,
+    "project:list": UserRole.MEMBER,
+
+    # 用户管理（细粒度）
+    "user:create": UserRole.ADMIN,
+    "user:update": UserRole.ADMIN,
+    "user:delete": UserRole.ADMIN,
+    "user:list": UserRole.ADMIN,
+    "user:toggle_active": UserRole.ADMIN,
+
+    # API Key 管理（全局）
+    "key:list_all": UserRole.ADMIN,
+    "key:revoke_any": UserRole.ADMIN,
+
+    # 记忆审核
+    "curation:batch_verify": UserRole.MAINTAINER,
+    "curation:batch_archive": UserRole.MAINTAINER,
+    "curation:quality_override": UserRole.ADMIN,
+
+    # 系统配置
+    "system:view_config": UserRole.ADMIN,
+    "system:update_config": UserRole.ADMIN,
 }
 
 
 def check_permission(user_role: str, action: str) -> bool:
-    """检查给定角色的用户是否有权执行该操作。"""
+    """检查给定角色的用户是否有权执行该操作（同步，仅角色检查）。"""
     required = PERMISSIONS.get(action)
     if required is None:
         return False
     return has_minimum_role(user_role, required)
+
+
+async def check_permission_with_overrides(
+    user_role: str,
+    action: str,
+    user_id: str,
+    db: Database,
+) -> bool:
+    """检查权限，支持用户级覆盖。
+
+    优先级：覆盖（未过期）> 角色默认权限。
+    """
+    row = await db.fetch_one(
+        "SELECT type, expires_at FROM permission_overrides WHERE user_id = ? AND permission = ?",
+        (user_id, action),
+    )
+    if row is not None:
+        # 检查是否过期
+        if row.get("expires_at"):
+            expires = datetime.fromisoformat(row["expires_at"])
+            if expires.tzinfo is None:
+                expires = expires.replace(tzinfo=timezone.utc)
+            if expires < datetime.now(timezone.utc):
+                # 过期，回退到角色默认
+                return check_permission(user_role, action)
+        return row["type"] == "allow"
+
+    return check_permission(user_role, action)
 
 
 def can_access_memory(

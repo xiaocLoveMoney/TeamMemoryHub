@@ -1,41 +1,41 @@
 {% extends "base.html" %}
 
-{% block title %}TMH - Memories{% endblock %}
+{% block title %}TMH - 记忆浏览{% endblock %}
 
 {% block content %}
-<h2>Memory Browser</h2>
+<h2>记忆浏览器</h2>
 
 <form hx-get="/dashboard/memories/list" hx-target="#memory-list" hx-indicator="#loading">
     <div class="grid">
         <select name="scope">
-            <option value="">All 范围s</option>
-            <option value="private" {% if filters.scope == 'private' %}selected{% endif %}>Private</option>
-            <option value="project" {% if filters.scope == 'project' %}selected{% endif %}>Project</option>
-            <option value="team" {% if filters.scope == 'team' %}selected{% endif %}>Team</option>
+            <option value="">所有范围</option>
+            <option value="private" {% if filters.scope == 'private' %}selected{% endif %}>私有</option>
+            <option value="project" {% if filters.scope == 'project' %}selected{% endif %}>项目</option>
+            <option value="team" {% if filters.scope == 'team' %}selected{% endif %}>团队</option>
         </select>
         <select name="category">
-            <option value="">All Categories</option>
-            <option value="general">General</option>
-            <option value="decision">Decision</option>
-            <option value="experience">Experience</option>
-            <option value="bug_fix">Bug Fix</option>
-            <option value="architecture">Architecture</option>
-            <option value="coding_standard">Coding Standard</option>
-            <option value="workflow">Workflow</option>
+            <option value="">所有类别</option>
+            <option value="general">通用</option>
+            <option value="decision">决策</option>
+            <option value="experience">经验</option>
+            <option value="bug_fix">Bug 修复</option>
+            <option value="architecture">架构</option>
+            <option value="coding_standard">编码规范</option>
+            <option value="workflow">工作流</option>
         </select>
         <select name="quality">
-            <option value="">All 质量</option>
-            <option value="community">Community</option>
-            <option value="verified">Verified</option>
-            <option value="pinned">Pinned</option>
-            <option value="stale">Stale</option>
-            <option value="archived">Archived</option>
+            <option value="">所有质量</option>
+            <option value="community">社区</option>
+            <option value="verified">已验证</option>
+            <option value="pinned">已置顶</option>
+            <option value="stale">已过时</option>
+            <option value="archived">已归档</option>
         </select>
-        <button type="submit">Filter</button>
+        <button type="submit">筛选</button>
     </div>
 </form>
 
-<span id="loading" class="htmx-indicator" aria-busy="true">Loading...</span>
+<span id="loading" class="htmx-indicator" aria-busy="true">加载中...</span>
 
 <div id="memory-list">
     {% include "partials/memory_table.html" %}

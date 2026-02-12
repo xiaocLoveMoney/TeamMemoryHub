@@ -3,9 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}TMH Dashboard{% endblock %}</title>
+    <title>{% block title %}TMH 控制面板{% endblock %}</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
     <style>
         :root {
             --nav-height: 56px;
@@ -35,11 +36,12 @@
             <li><strong>TMH Dashboard</strong></li>
         </ul>
         <ul>
-            <li><a href="/dashboard/">Overview</a></li>
-            <li><a href="/dashboard/memories">Memories</a></li>
-            <li><a href="/dashboard/consolidation">Merge</a></li>
-            <li><a href="/dashboard/specs">Specs</a></li>
-            <li><a href="/dashboard/search">Search</a></li>
+            <li><a href="/dashboard/">概览</a></li>
+            <li><a href="/dashboard/memories">记忆</a></li>
+            <li><a href="/dashboard/consolidation">合并</a></li>
+            <li><a href="/dashboard/specs">规范</a></li>
+            <li><a href="/dashboard/search">搜索</a></li>
+            {% if is_admin %}<li><a href="/dashboard/admin/teams">管理后台</a></li>{% endif %}
         </ul>
     </nav>
 
@@ -48,7 +50,7 @@
     </main>
 
     <footer class="container">
-        <small>Team Memory Hub v0.1.0</small>
+        <small>Team Memory Hub v1.6.0</small>
     </footer>
 
     {% block extra_scripts %}{% endblock %}

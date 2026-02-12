@@ -1,0 +1,17 @@
+<!-- 确认对话框 partial（已内联在 _layout.html 中，此文件供单独使用） -->
+<article>
+    <header>
+        <h3>{{ title or '确认操作' }}</h3>
+    </header>
+    <p>{{ message or '确定要执行此操作吗？此操作不可撤销。' }}</p>
+    <footer>
+        <button class="secondary" onclick="this.closest('dialog').close()">取消</button>
+        <button class="contrast"
+                hx-{{ method or 'delete' }}="{{ action_url }}"
+                hx-target="{{ target or '#entity-list' }}"
+                hx-swap="innerHTML"
+                hx-on::after-request="this.closest('dialog').close()">
+            {{ confirm_text or '确认删除' }}
+        </button>
+    </footer>
+</article>

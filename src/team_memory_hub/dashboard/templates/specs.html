@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}TMH - Specs & Proposals{% endblock %}
+{% block title %}TMH - 规范与提案{% endblock %}
 
 {% block content %}
-<h2>Specs & Proposals</h2>
+<h2>规范与提案</h2>
 
-<h3>Active Proposals</h3>
+<h3>进行中的提案</h3>
 <table>
     <thead>
         <tr>
             <th>ID</th>
-            <th>Title</th>
+            <th>标题</th>
             <th>状态</th>
-            <th>Author</th>
-            <th>Target Spec</th>
-            <th>Created</th>
+            <th>作者</th>
+            <th>目标规范</th>
+            <th>创建时间</th>
         </tr>
     </thead>
     <tbody>
@@ -28,7 +28,7 @@
             <td>{{ p.created_at }}</td>
         </tr>
         {% else %}
-        <tr><td colspan="6">No proposals found.</td></tr>
+        <tr><td colspan="6">暂无提案。</td></tr>
         {% endfor %}
     </tbody>
 </table>

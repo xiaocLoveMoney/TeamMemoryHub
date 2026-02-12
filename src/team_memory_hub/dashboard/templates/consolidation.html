@@ -8,32 +8,33 @@
 <div class="stat-grid">
     <article class="stat-card">
         <h3>{{ stats.get('pending', 0) }}</h3>
-        <small>Pending</small>
+        <small>待处理</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.get('accepted', 0) }}</h3>
-        <small>Accepted</small>
+        <small>已接受</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.get('rejected', 0) }}</h3>
-        <small>Rejected</small>
+        <small>已拒绝</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.get('total', 0) }}</h3>
-        <small>Total</small>
+        <small>总计</small>
     </article>
 </div>
 
-<h3>Pending Suggestions</h3>
+<h3>待处理建议</h3>
 <table>
     <thead>
         <tr>
             <th>ID</th>
-            <th>Original Memories</th>
-            <th>Similarity</th>
-            <th>Confidence</th>
+            <th>原始记忆</th>
+            <th>相似度</th>
+            <th>置信度</th>
             <th>范围</th>
-            <th>Created</th>
+            <th>创建时间</th>
+            <th>操作</th>
         </tr>
     </thead>
     <tbody>
@@ -45,9 +46,17 @@
             <td>{{ "%.2f" | format(s.confidence) }}</td>
             <td>{{ s.scope }}</td>
             <td>{{ s.created_at }}</td>
+            <td>
+                <button class="outline" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/consolidation/suggestions/{{ s.id }}/accept" hx-swap="none"
+                    hx-confirm="确定接受此合并建议？">接受</button>
+                <button class="outline secondary" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/consolidation/suggestions/{{ s.id }}/reject" hx-swap="none"
+                    hx-confirm="确定拒绝此建议？">拒绝</button>
+            </td>
         </tr>
         {% else %}
-        <tr><td colspan="6">No pending suggestions.</td></tr>
+        <tr><td colspan="6">暂无待处理建议。</td></tr>
         {% endfor %}
     </tbody>
 </table>

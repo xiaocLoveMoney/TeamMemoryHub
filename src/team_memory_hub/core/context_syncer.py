@@ -158,7 +158,7 @@ class ContextSyncer:
         """Get server info including specs version."""
         try:
             resp = await client.get(
-                f"{self.server_url}/api/health",
+                f"{self.server_url}/api/v1/health",
                 headers=self._headers(),
             )
             if resp.status_code == 200:
@@ -171,7 +171,7 @@ class ContextSyncer:
         """Pull specs from the server."""
         try:
             resp = await client.get(
-                f"{self.server_url}/api/memories",
+                f"{self.server_url}/api/v1/memories",
                 params={"scope": "team", "category": "coding_standard", "page_size": 100},
                 headers=self._headers(),
             )
@@ -186,7 +186,7 @@ class ContextSyncer:
         """Pull recent team memories for AGENTS.md context."""
         try:
             resp = await client.get(
-                f"{self.server_url}/api/memories",
+                f"{self.server_url}/api/v1/memories",
                 params={"scope": "team", "page_size": 50},
                 headers=self._headers(),
             )

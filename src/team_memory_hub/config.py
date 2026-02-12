@@ -80,6 +80,12 @@ class ConsolidationConfig:
 
 
 @dataclass
+class MCPConfig:
+    tool_set: str = "read_only"  # read_only | read_write | full_crud
+    max_results: int = 50
+
+
+@dataclass
 class LoggingConfig:
     level: str = "INFO"
     format: str = "json"
@@ -95,6 +101,7 @@ class TMHConfig:
     search: SearchConfig = field(default_factory=SearchConfig)
     embedding: EmbeddingConfig = field(default_factory=EmbeddingConfig)
     consolidation: ConsolidationConfig = field(default_factory=ConsolidationConfig)
+    mcp: MCPConfig = field(default_factory=MCPConfig)
     logging: LoggingConfig = field(default_factory=LoggingConfig)
 
 
@@ -113,6 +120,7 @@ _ENV_MAP: dict[str, tuple[str, str]] = {
     "TMH_EMBEDDING_BASE_URL": ("embedding", "base_url"),
     "TMH_EMBEDDING_MODEL": ("embedding", "model"),
     "TMH_EMBEDDING_API_KEY": ("embedding", "api_key"),
+    "TMH_MCP_TOOL_SET": ("mcp", "tool_set"),
     "TMH_LOG_LEVEL": ("logging", "level"),
 }
 

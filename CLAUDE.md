@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目概述
 
-**Team Memory Hub (TMH)** 是一个面向开发团队的 AI 上下文记忆管理与分发系统。本仓库当前主要包含系统架构设计文档（V1.5 版本）。
+**Team Memory Hub (TMH)** 是一个面向开发团队的 AI 上下文记忆管理与分发系统。V1.6 版本已实现完整的后端 API、MCP Server、Dashboard 和测试套件。
 
 ### 核心功能
 - 团队知识库的集体记忆分发
@@ -14,6 +14,46 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - 分层上传（Hook > Script > MCP）+ 预注入读取的 token 优化
 - 混合搜索引擎（BM25 + 向量 Score Fusion）
 - 建议式记忆整合与自动去重
+- MCP Server 全 CRUD（5 个工具，tool_set 配置）
+
+---
+
+## 项目结构
+
+```
+src/team_memory_hub/
+  config.py               # TOML + 环境变量配置
+  server/
+    app.py                # FastAPI 应用（路由注册、中间件、生命周期）
+    dependencies.py       # DI 工厂（get_db, get_current_user, require_role）
+    event_bus.py          # asyncio 发布/订阅事件总线
+    mcp_server.py         # MCP JSON-RPC Server（V1.6 全 CRUD）
+    routes/               # API 路由（auth, keys, memories, search, curation, ...）
+  core/
+    memory_store.py       # 记忆 CRUD + 文件一致性
+    memory_file_store.py  # 文件系统存储
+    search_engine.py      # 混合搜索引擎
+    context_engine.py     # 三层 Context 组装
+    context_cache.py      # 缓存
+    preference_engine.py  # 用户偏好引擎
+    memory_consolidator.py # 合并建议
+    rbac.py               # 权限矩阵
+    audit.py              # 审计日志
+    write_queue.py        # 异步写队列
+  storage/
+    database.py           # aiosqlite 封装 + 迁移
+    migrations/           # v1.py, v1_5.py schema
+    models.py             # Pydantic 数据模型
+  providers/
+    embedding/            # Gemini, OpenAI, ONNX, OpenAI-compatible
+    llm/                  # Claude, Gemini, Rules engine
+  chat_adapters/          # Claude Code, Cursor, OpenCode, Chatbox, Codex
+  dashboard/
+    templates/            # Jinja2 + HTMX（base, index, memories, search, ...）
+    static/               # CSS
+tests/                    # pytest 测试套件
+main.py                   # uvicorn 入口
+```
 
 ---
 
@@ -22,132 +62,84 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ### 1. 双引擎存储架构
 - **SQLite**：存储元数据、摘要、向量索引、用户偏好和 FTS5 全文索引
 - **文件系统**：存储规范原文（`specs/`）、记忆内容（`memories/`）、聊天记录（`chats/`）
-- 体积优化：相比纯数据库方案缩小约 20 倍
 
 ### 2. 三层上传策略（零 token 优先）
-1. **Tier 1 - Hook 自动回调**：零 token 消耗，完全静默（Claude Code、OpenCode）
-2. **Tier 2 - Python 脚本**：~100 tokens/次，通过 bash 调用（Cursor、Codex）
-3. **Tier 3 - MCP**：~200 tokens/次，仅作为兜底方案（Chatbox 等纯 MCP 工具）
+1. **Tier 1 - Hook 自动回调**：零 token 消耗（Claude Code、OpenCode）
+2. **Tier 2 - Python 脚本**：~100 tokens/次（Cursor、Codex）
+3. **Tier 3 - MCP**：~200 tokens/次，兜底方案
 
 ### 3. 分层 Context 注入
-- **Layer 0**：团队规范（`specs/`），自动注入到 AGENTS.md
-- **Layer 1**：个人偏好，合并到 AGENTS.md
-- **Layer 2**：按需搜索，通过 MCP 工具动态获取
+- **Layer 0**：团队规范（pinned/verified），自动注入
+- **Layer 1**：项目上下文，按 project_id 过滤
+- **Layer 2**：按需搜索，通过 MCP/API 动态获取
 
-### 4. 规范管理：specs/ + proposals/
-借鉴 OpenSpec 工作流：
-- `specs/`：已确认的团队规范（相当于 Layer 0）
-- `proposals/`：待审核的变更提案（包含 ADDED/MODIFIED/REMOVED delta）
+### 4. MCP Server（V1.6）
+- 5 个工具：`search_memory`, `get_memory_detail`, `store_memory`, `update_memory`, `delete_memory`
+- `tool_set` 配置：`read_only` / `read_write` / `full_crud`
+- RBAC 权限矩阵：每个工具有最低角色要求
 
 ---
 
 ## 技术栈
 
 ### 后端
-- **FastAPI**：HTTP API 服务
-- **SQLite**：主存储引擎（索引、元数据、向量）
-  - `sqlite-vec`：向量 KNN 搜索
-  - FTS5：全文索引（BM25 算法）
+- **Python 3.11+** / **FastAPI** / **uvicorn**
+- **SQLite**（aiosqlite + sqlite-vec + FTS5）
+- **Pydantic v2** 数据验证
 
-### 集成层
-- **MCP Server**：仅保留 2 个读取工具（`search_memory`, `get_memory_detail`）
-- **Hook 系统**：Claude Code Stop Hook，OpenCode onSessionEnd Hook
-- **CLI**：`tmh` 命令行工具和 `.tmh/upload.py` 脚本
+### AI 服务（可选依赖）
+- **Embedding**：Gemini / OpenAI / ONNX 本地 / OpenAI-compatible（Ollama/vLLM）
+- **LLM**：Claude（anthropic）/ Gemini（google-generativeai）/ Rules engine（无 LLM 降级）
 
-### AI 服务
-- **Embedding**：Gemini / OpenAI / ONNX 本地模型 / OpenAI-compatible（兼容 Ollama/vLLM/TEI）
-- **LLM**：Gemini / Claude API（用于摘要、质量评分、聊天提取）
+### 前端（Dashboard）
+- **Jinja2** 模板 + **HTMX** 动态交互
+- **Pico CSS** 极简样式 + **Chart.js** 趋势图
 
 ### 认证与权限
-- **认证**：API Key（多 Key per user） + JWT
+- **认证**：API Key + JWT 双模式
 - **权限**：RBAC（admin / maintainer / member / viewer）
 
 ---
 
-## 文档架构
+## 开发指南
 
-### 主要文档
-- `docs/Team Memory Hub (TMH) — 系统架构设计 V1.5.md`：完整的系统架构设计文档
-  - 包含详细的 Mermaid 架构图
-  - 分层上传策略与 token 优化设计
-  - 混合搜索引擎（BM25 + 向量）实现方案
-  - 规范管理与项目接入流程
-  - 建议式记忆整合算法
+### 启动服务
+```bash
+python main.py                     # 默认 0.0.0.0:8000
+python main.py --port 9000         # 自定义端口
+python main.py --reload            # 开发模式
+```
 
-### 文档导航（主要章节）
-1. 系统总览
-2. 分层上传策略
-3. 项目接入：检测 + 去重 + 保鲜
-4. 规范管理：specs/ + proposals/
-5. AGENTS.md 与工具集成
-6. 混合搜索引擎（V1.5 核心变更）
-7. 建议式记忆整合（V1.5 新增模块）
-8. 聊天历史捕获与提取
-9. 用户偏好学习
-10. MCP Server 精简
-11. Dashboard 与管理端
-12. API 规范
-13. 数据模型
-14. 部署与维护
-
----
-
-## 开发约定
-
-### Mermaid 图表
-- 所有架构图和流程图必须使用 Mermaid 格式
-- 已有大量 Mermaid 示例可参考（flowchart、sequenceDiagram、graph TB 等）
-
-### 版本管理
-- 当前版本：V1.5
-- V1.5 主要新增：
-  - 混合搜索引擎（BM25 + 向量 Score Fusion）
-  - 建议式记忆整合
-  - Embedding 兼容性扩展（OpenAI-compatible）
+### 运行测试
+```bash
+pytest                             # 运行所有测试
+pytest tests/test_memories.py      # 单文件
+pytest -x --tb=short               # 快速失败模式
+```
 
 ### 命名规范
 - Python 模块：snake_case
-- API 端点：RESTful 风格（如 `/api/memories`, `/api/specs/proposals`）
-- 环境变量：大写下划线（如 `TMH_SERVER`, `TMH_INGEST_KEY`）
+- API 端点：RESTful（`/api/memories`, `/api/curation/memories/{id}/verify`）
+- 环境变量：大写下划线（`TMH_SERVER_HOST`, `TMH_MCP_TOOL_SET`）
+- 数据模型中使用中文枚举名：`Memory范围`, `质量状态`, `Memory类别`
+
+### 关键代码模式
+- `from __future__ import annotations` — 所有模块头部
+- FastAPI `Depends()` 注入 — `get_db()`, `get_current_user()`, `require_role()`
+- `_try_include_router()` — 条件路由加载（静默跳过缺失模块）
+- `MemoryStore` — 文件 + 索引一致性保证（写文件 → 写索引 → 失败补偿删文件）
 
 ---
 
 ## 关键设计决策
 
-### 为什么使用 SQLite？
-- 轻量级，无需独立数据库服务
-- 支持 FTS5 全文索引和向量扩展（sqlite-vec）
-- 适合团队规模（10-100 人），单文件易备份
-
-### 为什么采用三层上传策略？
-- 传统 MCP 方案每次会话注入工具定义（~800 tokens），100 次对话浪费 80K tokens
-- Hook 和脚本方案可实现零 token 或极低 token 消耗
-- 保留 MCP 作为兜底，确保所有工具都能接入
-
-### 为什么混合搜索（BM25 + 向量）？
-- BM25 擅长精确术语匹配（如 "JWT"、"FastAPI"）
-- 向量搜索擅长语义相似度（如 "认证方案" 匹配 "JWT 实现"）
-- Score Fusion 结合两者优势，提升检索质量
-
-### 为什么 specs/ 和 proposals/ 分离？
-- 借鉴 OpenSpec 工作流，Layer 0 变更需要团队 review
-- `proposals/` 提供变更追溯和讨论空间
-- `specs/` 保持稳定的团队共识
+- **SQLite**：轻量级、FTS5 + sqlite-vec、适合团队规模、单文件备份
+- **三层上传**：Hook 零 token > Script 低 token > MCP 兜底
+- **混合搜索**：BM25 精确匹配 + 向量语义相似 + Score Fusion
+- **MCP tool_set**：按部署场景控制工具暴露（read_only 给只读客户端，full_crud 给管理工具）
 
 ---
 
-## 未来规划
+## 文档
 
-- OAuth 2.1 认证（V2）
-- 分布式部署支持
-- 更多 AI 工具适配器
-- 记忆质量评分优化
-- 自动化测试覆盖
-
----
-
-## 注意事项
-
-- 本项目目前主要是架构设计文档，实际代码实现尚未完成
-- 文档非常详细（超过 31K tokens），建议分段阅读
-- 修改架构设计时需要保持 Mermaid 图表与文字说明的一致性
+- `docs/Team Memory Hub (TMH) — 系统架构设计 V1.6.md`：完整架构设计文档

@@ -2,11 +2,12 @@
     <thead>
         <tr>
             <th>ID</th>
-            <th>Summary</th>
+            <th>摘要</th>
             <th>范围</th>
             <th>类别</th>
             <th>质量</th>
-            <th>Updated</th>
+            <th>更新时间</th>
+            <th>操作</th>
         </tr>
     </thead>
     <tbody>
@@ -18,9 +19,31 @@
             <td>{{ m.category }}</td>
             <td><span class="badge badge-{{ m.quality }}">{{ m.quality }}</span></td>
             <td>{{ m.updated_at }}</td>
+            <td>
+                {% if m.quality != 'verified' %}
+                <button class="outline" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/curation/memories/{{ m.id }}/verify" hx-swap="none"
+                    hx-confirm="确定标记为已验证？">验证</button>
+                {% endif %}
+                {% if m.quality != 'pinned' %}
+                <button class="outline" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/curation/memories/{{ m.id }}/pin" hx-swap="none"
+                    hx-confirm="确定置顶此记忆？">置顶</button>
+                {% endif %}
+                {% if m.quality != 'stale' %}
+                <button class="outline secondary" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/curation/memories/{{ m.id }}/stale" hx-swap="none"
+                    hx-confirm="确定标记为过时？">过时</button>
+                {% endif %}
+                {% if m.quality != 'archived' %}
+                <button class="outline secondary" style="padding:0.2em 0.5em;font-size:0.75rem"
+                    hx-post="/api/v1/curation/memories/{{ m.id }}/archive" hx-swap="none"
+                    hx-confirm="确定归档此记忆？">归档</button>
+                {% endif %}
+            </td>
         </tr>
         {% else %}
-        <tr><td colspan="6">No memories found.</td></tr>
+        <tr><td colspan="6">暂无记忆数据。</td></tr>
         {% endfor %}
     </tbody>
 </table>
@@ -29,11 +52,11 @@
 <nav>
     <ul>
         {% if page > 1 %}
-        <li><a hx-get="/dashboard/memories/list?page={{ page - 1 }}" hx-target="#memory-list">Previous</a></li>
+        <li><a hx-get="/dashboard/memories/list?page={{ page - 1 }}" hx-target="#memory-list">上一页</a></li>
         {% endif %}
-        <li>Page {{ page }} of {{ (total // page_size) + 1 }}</li>
+        <li>第 {{ page }} / {{ (total // page_size) + 1 }} 页</li>
         {% if page * page_size < total %}
-        <li><a hx-get="/dashboard/memories/list?page={{ page + 1 }}" hx-target="#memory-list">Next</a></li>
+        <li><a hx-get="/dashboard/memories/list?page={{ page + 1 }}" hx-target="#memory-list">下一页</a></li>
         {% endif %}
     </ul>
 </nav>

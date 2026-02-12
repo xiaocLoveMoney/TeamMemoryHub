@@ -9,7 +9,7 @@ from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from team_memory_hub.config import get_config
-from team_memory_hub.core.rbac import has_minimum_role
+from team_memory_hub.core.rbac import check_permission_with_overrides, has_minimum_role
 from team_memory_hub.storage.database import Database
 from team_memory_hub.storage.models import User, UserRole
 
@@ -143,6 +143,26 @@ def require_role(minimum_role: str):
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Requires {minimum_role} role or higher",
+            )
+        return current_user
+
+    return _check
+
+
+def require_permission(permission: str):
+    """依赖工厂：要求细粒度权限，支持用户级覆盖。"""
+
+    async def _check(
+        current_user: User = Depends(get_current_user),
+        db: Database = Depends(get_db),
+    ) -> User:
+        allowed = await check_permission_with_overrides(
+            current_user.role, permission, current_user.id, db
+        )
+        if not allowed:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"权限不足：需要 {permission}",
             )
         return current_user
 

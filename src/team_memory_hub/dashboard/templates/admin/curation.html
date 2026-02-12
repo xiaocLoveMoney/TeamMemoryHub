@@ -1,0 +1,105 @@
+{% extends "admin/_layout.html" %}
+{% block title %}记忆审核 - TMH 管理后台{% endblock %}
+
+{% block admin_content %}
+<h2>记忆审核</h2>
+
+<!-- 质量状态统计 -->
+<div class="stat-grid" style="margin-bottom: 1rem;">
+    {% for q, cnt in quality_stats.items() %}
+    <div class="stat-card card">
+        <h3>{{ cnt }}</h3>
+        <small><span class="badge badge-{{ q }}">{{ q }}</span></small>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- 过滤器 -->
+<div class="admin-toolbar">
+    <select hx-get="/dashboard/admin/curation" hx-target=".admin-content" hx-swap="innerHTML"
+            name="quality" hx-include="this">
+        <option value="community" {% if filter_quality == 'community' %}selected{% endif %}>社区（待审核）</option>
+        <option value="verified" {% if filter_quality == 'verified' %}selected{% endif %}>已验证</option>
+        <option value="pinned" {% if filter_quality == 'pinned' %}selected{% endif %}>已置顶</option>
+        <option value="stale" {% if filter_quality == 'stale' %}selected{% endif %}>已过时</option>
+        <option value="archived" {% if filter_quality == 'archived' %}selected{% endif %}>已归档</option>
+    </select>
+
+    {% if can('curation:batch_verify') %}
+    <div class="batch-actions">
+        <span>批量操作：</span>
+        <button class="small outline" onclick="batchAction('verify')">验证</button>
+        <button class="small outline" onclick="batchAction('pin')">置顶</button>
+        {% if can('curation:batch_archive') %}
+        <button class="small outline" onclick="batchAction('stale')">标记过时</button>
+        <button class="small outline contrast" onclick="batchAction('archive')">归档</button>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- 记忆列表 -->
+<div id="entity-list">
+    <table>
+        <thead>
+            <tr>
+                <th><input type="checkbox" id="select-all" onchange="toggleAll(this)"></th>
+                <th>摘要</th>
+                <th>分类</th>
+                <th>范围</th>
+                <th>质量</th>
+                <th>作者</th>
+                <th>创建时间</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for m in memories %}
+            <tr>
+                <td><input type="checkbox" class="row-check" value="{{ m.id }}"></td>
+                <td>
+                    <details>
+                        <summary>{{ m.summary[:80] }}{% if m.summary|length > 80 %}...{% endif %}</summary>
+                        <div style="padding: 0.5rem; font-size: 0.85rem;">
+                            <p><strong>ID:</strong> {{ m.id }}</p>
+                            <p><strong>标签:</strong> {{ m.tags | join(', ') if m.tags else '无' }}</p>
+                            <p><strong>质量评分:</strong> {{ m.quality_score }}</p>
+                        </div>
+                    </details>
+                </td>
+                <td><span class="badge">{{ m.category }}</span></td>
+                <td>{{ m.scope }}</td>
+                <td><span class="badge badge-{{ m.quality }}">{{ m.quality }}</span></td>
+                <td>{{ m.owner_name or m.owner_id }}</td>
+                <td>{{ m.created_at[:16] if m.created_at else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not memories %}
+<p>当前筛选条件下无记忆数据。</p>
+{% endif %}
+
+<script>
+function toggleAll(el) {
+    document.querySelectorAll('.row-check').forEach(function(cb) { cb.checked = el.checked; });
+}
+
+function batchAction(action) {
+    var ids = [];
+    document.querySelectorAll('.row-check:checked').forEach(function(cb) { ids.push(cb.value); });
+    if (ids.length === 0) { alert('请至少选择一条记忆'); return; }
+
+    fetch('/dashboard/admin/curation/batch', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        credentials: 'same-origin',
+        body: JSON.stringify({memory_ids: ids, action: action})
+    }).then(function(resp) {
+        if (resp.ok) { location.reload(); }
+        else { resp.text().then(function(t) { alert(t || '操作失败'); }); }
+    });
+}
+</script>
+{% endblock %}

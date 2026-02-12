@@ -1,0 +1,47 @@
+{% extends "admin/_layout.html" %}
+{% block title %}团队管理 - TMH 管理后台{% endblock %}
+
+{% block admin_content %}
+<h2>
+    团队管理
+    {% if can('team:create') %}
+    <button class="small" onclick="openModal('/dashboard/admin/teams?action=create_form')">+ 新建团队</button>
+    {% endif %}
+</h2>
+
+<div id="entity-list">
+    <table>
+        <thead>
+            <tr>
+                <th>名称</th>
+                <th>成员数</th>
+                <th>项目数</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for team in teams %}
+            <tr id="row-{{ team.id }}">
+                <td><strong>{{ team.name }}</strong></td>
+                <td>{{ team.member_count }}</td>
+                <td>{{ team.project_count }}</td>
+                <td>{{ team.created_at[:16] if team.created_at else '-' }}</td>
+                <td>
+                    {% if can('team:update') %}
+                    <button class="outline small" onclick="openModal('/dashboard/admin/teams?action=edit_form&id={{ team.id }}')">编辑</button>
+                    {% endif %}
+                    {% if can('team:delete') %}
+                    <button class="outline small contrast" onclick="confirmAction('删除团队', '确定要删除团队「{{ team.name }}」吗？', '/dashboard/admin/teams/{{ team.id }}/action', 'DELETE')">删除</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not teams %}
+<p>暂无团队数据。</p>
+{% endif %}
+{% endblock %}

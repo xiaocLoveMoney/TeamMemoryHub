@@ -1,0 +1,52 @@
+/* TMH Dashboard — custom overrides on top of Pico CSS */
+
+:root {
+    --nav-height: 56px;
+}
+
+/* Layout */
+nav { margin-bottom: 0; }
+.container { padding-top: 1rem; }
+
+/* Cards */
+.card {
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+    border: 1px solid var(--pico-muted-border-color);
+    border-radius: 8px;
+}
+
+/* Stat grid */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+.stat-card { text-align: center; padding: 1rem; }
+.stat-card h3 { margin: 0; font-size: 2rem; }
+.stat-card small { color: var(--pico-muted-color); }
+
+/* Quality badges */
+.badge {
+    display: inline-block;
+    padding: 0.2em 0.5em;
+    border-radius: 4px;
+    font-size: 0.8rem;
+}
+.badge-community { background: #e3f2fd; color: #1565c0; }
+.badge-verified  { background: #e8f5e9; color: #2e7d32; }
+.badge-pinned    { background: #fff3e0; color: #e65100; }
+.badge-stale     { background: #fce4ec; color: #c62828; }
+.badge-archived  { background: #f5f5f5; color: #616161; }
+
+/* Tables */
+table { width: 100%; }
+
+/* HTMX loading indicator */
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator { display: inline; }
+
+/* Action buttons in tables */
+td button.outline {
+    margin: 0 0.15rem;
+}

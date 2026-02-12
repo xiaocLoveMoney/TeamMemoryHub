@@ -20,7 +20,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(
         title="Team Memory Hub",
-        version="0.1.0",
+        version="1.6.0",
         description="AI context memory management and distribution system",
     )
 
@@ -115,34 +115,50 @@ def create_app() -> FastAPI:
     from team_memory_hub.server.routes.keys import router as keys_router
     from team_memory_hub.server.routes.memories import router as memories_router
 
-    app.include_router(auth_router, prefix="/api/auth", tags=["auth"])
-    app.include_router(keys_router, prefix="/api/keys", tags=["keys"])
-    app.include_router(memories_router, prefix="/api/memories", tags=["memories"])
+    app.include_router(auth_router, prefix="/api/v1/auth", tags=["auth"])
+    app.include_router(keys_router, prefix="/api/v1/keys", tags=["keys"])
+    app.include_router(memories_router, prefix="/api/v1/memories", tags=["memories"])
 
     # Phase 2-4 路由的条件导入
-    _try_include_router(app, "team_memory_hub.server.routes.team", "/api/teams", ["teams"])
-    _try_include_router(app, "team_memory_hub.server.routes.projects", "/api/projects", ["projects"])
-    _try_include_router(app, "team_memory_hub.server.routes.consolidation", "/api/consolidation", ["consolidation"])
-    _try_include_router(app, "team_memory_hub.server.routes.events", "/api/events", ["events"])
-    _try_include_router(app, "team_memory_hub.server.routes.audit", "/api/audit", ["audit"])
-    _try_include_router(app, "team_memory_hub.server.routes.system", "/api/system", ["system"])
+    _try_include_router(app, "team_memory_hub.server.routes.team", "/api/v1/teams", ["teams"])
+    _try_include_router(app, "team_memory_hub.server.routes.projects", "/api/v1/projects", ["projects"])
+    _try_include_router(app, "team_memory_hub.server.routes.consolidation", "/api/v1/consolidation", ["consolidation"])
+    _try_include_router(app, "team_memory_hub.server.routes.events", "/api/v1/events", ["events"])
+    _try_include_router(app, "team_memory_hub.server.routes.audit", "/api/v1/audit", ["audit"])
+    _try_include_router(app, "team_memory_hub.server.routes.system", "/api/v1/system", ["system"])
+    _try_include_router(app, "team_memory_hub.server.routes.curation", "/api/v1/curation", ["curation"])
+    _try_include_router(app, "team_memory_hub.server.routes.admin", "/api/v1/admin", ["admin"])
+    _try_include_router(app, "team_memory_hub.server.routes.admin_dashboard", "/dashboard/admin", ["admin-dashboard"])
     _try_include_router(app, "team_memory_hub.server.routes.dashboard", "/dashboard", ["dashboard"])
 
     # Phase 2 路由
-    _try_include_router(app, "team_memory_hub.server.routes.search", "/api/search", ["search"])
-    _try_include_router(app, "team_memory_hub.server.routes.context", "/api/context", ["context"])
-    _try_include_router(app, "team_memory_hub.server.routes.specs", "/api/specs", ["specs"])
+    _try_include_router(app, "team_memory_hub.server.routes.search", "/api/v1/search", ["search"])
+    _try_include_router(app, "team_memory_hub.server.routes.context", "/api/v1/context", ["context"])
+    _try_include_router(app, "team_memory_hub.server.routes.specs", "/api/v1/specs", ["specs"])
 
     # Phase 3 路由
-    _try_include_router(app, "team_memory_hub.server.routes.ingest", "/api/ingest", ["ingest"])
-    _try_include_router(app, "team_memory_hub.server.routes.chats", "/api/chats", ["chats"])
-    _try_include_router(app, "team_memory_hub.server.routes.preferences", "/api/preferences", ["preferences"])
-    _try_include_router(app, "team_memory_hub.server.routes.mcp", "/api/mcp", ["mcp"])
+    _try_include_router(app, "team_memory_hub.server.routes.ingest", "/api/v1/ingest", ["ingest"])
+    _try_include_router(app, "team_memory_hub.server.routes.chats", "/api/v1/chats", ["chats"])
+    _try_include_router(app, "team_memory_hub.server.routes.preferences", "/api/v1/preferences", ["preferences"])
+    _try_include_router(app, "team_memory_hub.server.routes.mcp", "/api/v1/mcp", ["mcp"])
 
     # ========== 健康检查 ==========
-    @app.get("/api/health")
-    async def health_check():
-        return {"status": "ok", "version": "0.1.0"}
+    @app.get("/api/v1/health")
+    async def health_check(request: Request):
+        components = {}
+        if hasattr(request.app.state, "db"):
+            try:
+                await request.app.state.db.execute("SELECT 1")
+                components["database"] = {"status": "ok"}
+            except Exception:
+                components["database"] = {"status": "error"}
+        if hasattr(request.app.state, "write_queue"):
+            wq = request.app.state.write_queue
+            components["write_queue"] = {
+                "status": "ok",
+                "pending": getattr(wq, "_queue", None) and wq._queue.qsize() or 0,
+            }
+        return {"status": "healthy", "version": "1.6.0", "components": components}
 
     return app
 

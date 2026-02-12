@@ -88,7 +88,7 @@ def main():
         return
     try:
         httpx.post(
-            f"{{server}}/api/chats/ingest",
+            f"{{server}}/api/v1/chats/ingest",
             json={{"tool_name": "claude-code", "raw_data": session}},
             headers={{"Authorization": f"Bearer {{key}}"}},
             timeout=15,
@@ -163,7 +163,7 @@ def main():
         return
     try:
         httpx.post(
-            f"{{server}}/api/chats/ingest",
+            f"{{server}}/api/v1/chats/ingest",
             json={{"tool_name": "opencode", "raw_data": data}},
             headers={{"Authorization": f"Bearer {{key}}"}},
             timeout=15,

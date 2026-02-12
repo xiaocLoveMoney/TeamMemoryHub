@@ -1,4 +1,4 @@
-"""Tests for MCP Server: JSON-RPC tools."""
+"""Tests for MCP Server V1.6: JSON-RPC tools, tool_set, RBAC."""
 
 from __future__ import annotations
 
@@ -10,7 +10,10 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
-from team_memory_hub.config import TMHConfig, AuthConfig, DatabaseConfig, ServerConfig, StorageConfig, set_config
+from team_memory_hub.config import (
+    TMHConfig, AuthConfig, DatabaseConfig, MCPConfig,
+    ServerConfig, StorageConfig, set_config,
+)
 from team_memory_hub.server.routes.auth import hash_password
 from team_memory_hub.storage.database import Database
 
@@ -27,41 +30,59 @@ def test_config():
                 specs_dir=os.path.join(tmpdir, "specs"),
                 chats_dir=os.path.join(tmpdir, "chats"),
             ),
+            mcp=MCPConfig(tool_set="full_crud"),
         )
         set_config(config)
         yield config
 
 
+async def _seed_db(db: Database) -> None:
+    """Seed database with test team, users, and API keys."""
+    await db.execute("INSERT INTO teams (id, name) VALUES ('t1', 'Test')")
+    # Admin user
+    await db.execute(
+        "INSERT INTO users (id, name, email, role, team_id, password_hash) "
+        "VALUES ('u_admin', 'Admin', 'admin@t.com', 'admin', 't1', ?)",
+        (hash_password("password"),),
+    )
+    # Member user
+    await db.execute(
+        "INSERT INTO users (id, name, email, role, team_id, password_hash) "
+        "VALUES ('u_member', 'Member', 'member@t.com', 'member', 't1', ?)",
+        (hash_password("password"),),
+    )
+    # Viewer user
+    await db.execute(
+        "INSERT INTO users (id, name, email, role, team_id, password_hash) "
+        "VALUES ('u_viewer', 'Viewer', 'viewer@t.com', 'viewer', 't1', ?)",
+        (hash_password("password"),),
+    )
+    # API keys
+    await db.execute(
+        "INSERT INTO api_keys (id, key, user_id, name, scope) "
+        "VALUES ('ak_admin', 'key-admin', 'u_admin', 'Admin MCP', 'mcp_only')",
+    )
+    await db.execute(
+        "INSERT INTO api_keys (id, key, user_id, name, scope) "
+        "VALUES ('ak_member', 'key-member', 'u_member', 'Member MCP', 'mcp_only')",
+    )
+    await db.execute(
+        "INSERT INTO api_keys (id, key, user_id, name, scope) "
+        "VALUES ('ak_viewer', 'key-viewer', 'u_viewer', 'Viewer MCP', 'mcp_only')",
+    )
+    await db.commit()
+
+
 @pytest_asyncio.fixture
 async def app_client(test_config):
-    """Create a test app with MCP routes."""
+    """Create a test app with full_crud MCP."""
     from team_memory_hub.server.app import create_app
 
     app = create_app()
-
-    # Manually initialize DB for testing
     db = Database(":memory:")
     await db.initialize()
     app.state.db = db
-    app.state.mcp_write_enabled = True
-
-    # Create test team and user with API key
-    await db.execute("INSERT INTO teams (id, name) VALUES ('t1', 'Test')")
-    await db.execute(
-        "INSERT INTO users (id, name, email, role, team_id, password_hash) "
-        "VALUES ('u1', 'TestUser', 'test@t.com', 'admin', 't1', ?)",
-        (hash_password("password"),),
-    )
-    await db.execute(
-        "INSERT INTO api_keys (id, key, user_id, name, scope) "
-        "VALUES ('ak1', 'test-mcp-key', 'u1', 'MCP Key', 'mcp_only')",
-    )
-    # Also create a full access key for ingest
-    await db.execute(
-        "INSERT INTO api_keys (id, key, user_id, name, scope) "
-        "VALUES ('ak2', 'test-full-key', 'u1', 'Full Key', 'full_access')",
-    )
-    await db.commit()
+    await _seed_db(db)
 
     async with AsyncClient(
         transport=ASGITransport(app=app),
@@ -72,187 +93,239 @@ async def app_client(test_config):
     await db.close()
 
 
-MCP_HEADERS = {"Authorization": "Bearer test-mcp-key"}
-FULL_HEADERS = {"Authorization": "Bearer test-full-key"}
+ADMIN_HEADERS = {"Authorization": "Bearer key-admin"}
+MEMBER_HEADERS = {"Authorization": "Bearer key-member"}
+VIEWER_HEADERS = {"Authorization": "Bearer key-viewer"}
 
 
-class TestMCPInitialize:
+def _rpc(method: str, params: dict | None = None, rpc_id: int = 1) -> dict:
+    req = {"jsonrpc": "2.0", "method": method, "id": rpc_id}
+    if params is not None:
+        req["params"] = params
+    return req
+
+
+def _tool_call(name: str, arguments: dict, rpc_id: int = 1) -> dict:
+    return _rpc("tools/call", {"name": name, "arguments": arguments}, rpc_id)
+
+
+def _parse_tool_result(resp_json: dict) -> dict:
+    return json.loads(resp_json["result"]["content"][0]["text"])
+
+
+# ========== Initialize & Ping ==========
+
+
+class TestMCPProtocol:
     @pytest.mark.asyncio
     async def test_initialize(self, app_client: AsyncClient):
-        """Test MCP initialize method."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "initialize",
-            "id": 1,
-        }, headers=MCP_HEADERS)
-
+        resp = await app_client.post(
+            "/api/v1/mcp/rpc", json=_rpc("initialize"), headers=ADMIN_HEADERS,
+        )
         assert resp.status_code == 200
-        data = resp.json()
-        assert data["result"]["serverInfo"]["name"] == "team-memory-hub"
+        info = resp.json()["result"]["serverInfo"]
+        assert info["name"] == "team-memory-hub"
+        assert info["version"] == "1.6.0"
 
     @pytest.mark.asyncio
     async def test_ping(self, app_client: AsyncClient):
-        """Test MCP ping method."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "ping",
-            "id": 2,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
+        resp = await app_client.post(
+            "/api/v1/mcp/rpc", json=_rpc("ping"), headers=ADMIN_HEADERS,
+        )
         assert resp.json()["result"] == {}
-
-
-class TestMCPTools:
-    @pytest.mark.asyncio
-    async def test_list_tools(self, app_client: AsyncClient):
-        """Test listing available tools."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/list",
-            "id": 3,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        tools = resp.json()["result"]["tools"]
-        tool_names = [t["name"] for t in tools]
-        assert "search_memory" in tool_names
-        assert "get_memory_detail" in tool_names
-
-    @pytest.mark.asyncio
-    async def test_list_tools_rest(self, app_client: AsyncClient):
-        """Test REST tools listing endpoint."""
-        resp = await app_client.get("/api/mcp/tools")
-        assert resp.status_code == 200
-        assert "tools" in resp.json()
-
-    @pytest.mark.asyncio
-    async def test_search_memory_empty(self, app_client: AsyncClient):
-        """Search with no results."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": "search_memory",
-                "arguments": {"query": "nonexistent"},
-            },
-            "id": 4,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        content = resp.json()["result"]["content"]
-        text = json.loads(content[0]["text"])
-        assert text["count"] == 0
-
-    @pytest.mark.asyncio
-    async def test_get_memory_not_found(self, app_client: AsyncClient):
-        """Get detail for non-existent memory."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": "get_memory_detail",
-                "arguments": {"memory_id": "mem_nonexist"},
-            },
-            "id": 5,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        content = resp.json()["result"]["content"]
-        text = json.loads(content[0]["text"])
-        assert "error" in text
-
-    @pytest.mark.asyncio
-    async def test_store_and_search(self, app_client: AsyncClient):
-        """Store a memory via MCP, then search for it."""
-        # Store
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": "store_memory",
-                "arguments": {
-                    "content": "Always use type hints in Python code",
-                    "summary": "Python type hints convention",
-                    "category": "coding_standard",
-                    "tags": ["python", "typing"],
-                    "scope": "team",
-                },
-            },
-            "id": 6,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        store_result = json.loads(resp.json()["result"]["content"][0]["text"])
-        assert store_result["status"] == "created"
-        memory_id = store_result["id"]
-
-        # Search
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": "search_memory",
-                "arguments": {"query": "type hints"},
-            },
-            "id": 7,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        search_result = json.loads(resp.json()["result"]["content"][0]["text"])
-        assert search_result["count"] >= 1
-
-        # Get detail
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {
-                "name": "get_memory_detail",
-                "arguments": {"memory_id": memory_id},
-            },
-            "id": 8,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        detail = json.loads(resp.json()["result"]["content"][0]["text"])
-        assert detail["id"] == memory_id
-        assert "type hints" in detail["content"]
-
-
-class TestMCPErrors:
-    @pytest.mark.asyncio
-    async def test_unknown_method(self, app_client: AsyncClient):
-        """Unknown method returns error."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "unknown/method",
-            "id": 10,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        data = resp.json()
-        assert data["error"]["code"] == -32601
-
-    @pytest.mark.asyncio
-    async def test_unknown_tool(self, app_client: AsyncClient):
-        """Unknown tool call returns error in result."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "tools/call",
-            "params": {"name": "nonexistent_tool", "arguments": {}},
-            "id": 11,
-        }, headers=MCP_HEADERS)
-
-        assert resp.status_code == 200
-        content = json.loads(resp.json()["result"]["content"][0]["text"])
-        assert "error" in content
 
     @pytest.mark.asyncio
     async def test_no_auth(self, app_client: AsyncClient):
-        """Request without auth is rejected."""
-        resp = await app_client.post("/api/mcp/rpc", json={
-            "jsonrpc": "2.0",
-            "method": "ping",
-            "id": 12,
-        })
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_rpc("ping"))
         assert resp.status_code == 401
+
+
+# ========== Tool Set Configuration ==========
+
+
+class TestToolSet:
+    @pytest.mark.asyncio
+    async def test_full_crud_lists_all_tools(self, app_client: AsyncClient):
+        """full_crud tool_set should list all 5 tools."""
+        resp = await app_client.post(
+            "/api/v1/mcp/rpc", json=_rpc("tools/list"), headers=ADMIN_HEADERS,
+        )
+        tools = resp.json()["result"]["tools"]
+        names = [t["name"] for t in tools]
+        assert "search_memory" in names
+        assert "get_memory_detail" in names
+        assert "store_memory" in names
+        assert "update_memory" in names
+        assert "delete_memory" in names
+
+    @pytest.mark.asyncio
+    async def test_rest_tools_endpoint(self, app_client: AsyncClient):
+        resp = await app_client.get("/api/v1/mcp/tools")
+        data = resp.json()
+        assert "tools" in data
+        assert "tool_set" in data
+
+
+# ========== CRUD Full Flow ==========
+
+
+class TestCRUDFlow:
+    @pytest.mark.asyncio
+    async def test_store_search_update_delete(self, app_client: AsyncClient):
+        """Full lifecycle: store -> search -> get -> update -> delete."""
+        # 1. Store
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "store_memory", {
+                "content": "Always use type hints in Python",
+                "summary": "Python type hints convention",
+                "category": "coding_standard",
+                "tags": ["python", "typing"],
+                "scope": "team",
+            },
+        ), headers=ADMIN_HEADERS)
+        assert resp.status_code == 200
+        result = _parse_tool_result(resp.json())
+        assert result["status"] == "created"
+        mem_id = result["id"]
+
+        # 2. Search
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "search_memory", {"query": "type hints"},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["count"] >= 1
+
+        # 3. Get detail
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "get_memory_detail", {"memory_id": mem_id},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["id"] == mem_id
+        assert "type hints" in result["content"]
+
+        # 4. Update
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "update_memory", {
+                "memory_id": mem_id,
+                "summary": "Updated: Python type hints",
+                "tags": ["python", "typing", "best-practice"],
+            },
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["status"] == "updated"
+
+        # 5. Delete (soft)
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "delete_memory", {"memory_id": mem_id},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["status"] == "archived"
+
+
+# ========== RBAC Permission Tests ==========
+
+
+class TestRBAC:
+    @pytest.mark.asyncio
+    async def test_viewer_can_search(self, app_client: AsyncClient):
+        """Viewer should be able to search."""
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "search_memory", {"query": "test"},
+        ), headers=VIEWER_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" not in result
+
+    @pytest.mark.asyncio
+    async def test_viewer_cannot_store(self, app_client: AsyncClient):
+        """Viewer should not be able to store."""
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "store_memory", {"content": "test"},
+        ), headers=VIEWER_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result
+        assert "permissions" in result["error"].lower() or "role" in result["error"].lower()
+
+    @pytest.mark.asyncio
+    async def test_member_can_store(self, app_client: AsyncClient):
+        """Member should be able to store."""
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "store_memory", {"content": "member memory", "scope": "team"},
+        ), headers=MEMBER_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["status"] == "created"
+
+    @pytest.mark.asyncio
+    async def test_member_cannot_delete(self, app_client: AsyncClient):
+        """Member should not be able to delete (admin only)."""
+        # First store a memory
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "store_memory", {"content": "to delete", "scope": "team"},
+        ), headers=MEMBER_HEADERS)
+        mem_id = _parse_tool_result(resp.json())["id"]
+
+        # Try to delete
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "delete_memory", {"memory_id": mem_id},
+        ), headers=MEMBER_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result
+
+    @pytest.mark.asyncio
+    async def test_member_can_update_own(self, app_client: AsyncClient):
+        """Member can update their own memory."""
+        # Store
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "store_memory", {"content": "my memory", "scope": "team"},
+        ), headers=MEMBER_HEADERS)
+        mem_id = _parse_tool_result(resp.json())["id"]
+
+        # Update own
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "update_memory", {"memory_id": mem_id, "summary": "updated"},
+        ), headers=MEMBER_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert result["status"] == "updated"
+
+
+# ========== Error Handling ==========
+
+
+class TestErrors:
+    @pytest.mark.asyncio
+    async def test_unknown_method(self, app_client: AsyncClient):
+        resp = await app_client.post(
+            "/api/v1/mcp/rpc", json=_rpc("unknown/method"), headers=ADMIN_HEADERS,
+        )
+        assert resp.json()["error"]["code"] == -32601
+
+    @pytest.mark.asyncio
+    async def test_unknown_tool(self, app_client: AsyncClient):
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "nonexistent_tool", {},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result
+
+    @pytest.mark.asyncio
+    async def test_get_nonexistent_memory(self, app_client: AsyncClient):
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "get_memory_detail", {"memory_id": "mem_notfound"},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result
+
+    @pytest.mark.asyncio
+    async def test_update_nonexistent(self, app_client: AsyncClient):
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "update_memory", {"memory_id": "mem_notfound", "summary": "x"},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result
+
+    @pytest.mark.asyncio
+    async def test_delete_nonexistent(self, app_client: AsyncClient):
+        resp = await app_client.post("/api/v1/mcp/rpc", json=_tool_call(
+            "delete_memory", {"memory_id": "mem_notfound"},
+        ), headers=ADMIN_HEADERS)
+        result = _parse_tool_result(resp.json())
+        assert "error" in result

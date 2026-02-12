@@ -1,43 +1,37 @@
-## ADDED Requirements
-
-### Requirement: JWT token authentication
-系统 SHALL 支持基于 JWT 的用户认证。access_token 有效期 15 分钟，refresh_token 有效期 30 天，采用滑动窗口策略（每次使用 refresh token 签发新 token，旧 token grace period 30 秒）。
-
-#### Scenario: User login
-- **WHEN** 用户提交有效的 email 和密码到 `POST /api/auth/token`
-- **THEN** 系统返回 access_token 和 refresh_token
-
-#### Scenario: Token refresh
-- **WHEN** 用户使用有效的 refresh_token 请求 `POST /api/auth/token/refresh`
-- **THEN** 系统签发新的 access_token 和 refresh_token，旧 refresh_token 在 30 秒 grace period 内仍可用
-
-#### Scenario: Expired access token
-- **WHEN** 用户使用过期的 access_token 访问受保护 API
-- **THEN** 系统返回 401 Unauthorized
-
-### Requirement: Multi API key management
-系统 SHALL 支持每个用户创建多个 API Key，每个 Key 有独立的 scope（full_access / mcp_only / read_only / sync_only / ingest_only）。
-
-#### Scenario: Create API key with scope
-- **WHEN** 用户调用 `POST /api/keys` 并指定 name 和 scope
-- **THEN** 系统创建新的 API Key 并返回密钥值（仅返回一次）
-
-#### Scenario: API key scope enforcement
-- **WHEN** 使用 scope=read_only 的 API Key 尝试写入记忆
-- **THEN** 系统返回 403 Forbidden
-
-#### Scenario: Delete API key
-- **WHEN** 用户调用 `DELETE /api/keys/:id`
-- **THEN** 该 Key 立即失效，后续使用该 Key 的请求返回 401
+## MODIFIED Requirements
 
 ### Requirement: RBAC four-tier roles
 系统 SHALL 实现四级角色权限控制：admin > maintainer > member > viewer。
 
 权限矩阵：
 - admin：全部操作
-- maintainer：读写记忆、合并提案、处理合并建议、标记 verified、设置团队偏好
+- maintainer：读写记忆、合并提案、处理合并建议、标记 verified、设置团队偏好、管理所属团队项目
 - member：读写记忆、创建提案、管理私有数据
 - viewer：只读团队记忆
+
+`check_permission()` 函数 SHALL 支持新增可选参数 `user_id: str | None = None`。当传入 `user_id` 时，系统 SHALL 先查询 `permission_overrides` 表检查是否有该用户的权限覆盖，有覆盖则使用覆盖值（allow 返回 True，deny 返回 False），无覆盖则回退到基于角色级别的默认检查逻辑。不传 `user_id` 时行为与修改前完全一致。
+
+新增权限点（追加到现有 PERMISSIONS 字典）：
+- `team:create` → ADMIN
+- `team:update` → ADMIN
+- `team:delete` → ADMIN
+- `team:list` → MAINTAINER
+- `project:create` → MAINTAINER
+- `project:update` → MAINTAINER
+- `project:delete` → ADMIN
+- `project:list` → MEMBER
+- `user:create` → ADMIN
+- `user:update` → ADMIN
+- `user:delete` → ADMIN
+- `user:list` → ADMIN
+- `user:toggle_active` → ADMIN
+- `key:list_all` → ADMIN
+- `key:revoke_any` → ADMIN
+- `curation:batch_verify` → MAINTAINER
+- `curation:batch_archive` → MAINTAINER
+- `curation:quality_override` → ADMIN
+- `system:view_config` → ADMIN
+- `system:update_config` → ADMIN
 
 #### Scenario: Member creates proposal
 - **WHEN** member 角色用户调用 `POST /api/specs/proposals`
@@ -51,13 +45,10 @@
 - **WHEN** viewer 角色用户尝试调用 `POST /api/memories`
 - **THEN** 系统返回 403 Forbidden
 
-### Requirement: Private data isolation
-系统 SHALL 确保私有记忆和偏好仅对所有者可见，任何角色（包括 admin）都无法访问其他用户的私有数据。
+#### Scenario: Permission check with user override
+- **WHEN** 调用 `check_permission(role=MEMBER, permission="project:create", user_id="usr_xxx")`，且该用户有 allow 覆盖
+- **THEN** 返回 True（覆盖优先于角色默认的 MAINTAINER 要求）
 
-#### Scenario: User accesses own private memory
-- **WHEN** 用户查询 scope=private 的记忆
-- **THEN** 系统仅返回该用户自己的私有记忆
-
-#### Scenario: Admin cannot see others private data
-- **WHEN** admin 用户查询其他用户的 scope=private 记忆
-- **THEN** 系统返回空结果
+#### Scenario: Permission check without user_id is backward compatible
+- **WHEN** 调用 `check_permission(role=MEMBER, permission="memory:read_team")`（不传 user_id）
+- **THEN** 行为与修改前完全一致，仅基于角色级别判断

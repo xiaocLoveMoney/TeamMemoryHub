@@ -1,0 +1,59 @@
+{% extends "admin/_layout.html" %}
+{% block title %}项目管理 - TMH 管理后台{% endblock %}
+
+{% block admin_content %}
+<h2>
+    项目管理
+    {% if can('project:create') %}
+    <button class="small" onclick="openModal('/dashboard/admin/projects?action=create_form')">+ 新建项目</button>
+    {% endif %}
+</h2>
+
+<div class="admin-toolbar">
+    <select hx-get="/dashboard/admin/projects" hx-target=".admin-content" hx-swap="innerHTML"
+            name="team_id" hx-include="this">
+        <option value="">所有团队</option>
+        {% for team in teams %}
+        <option value="{{ team.id }}" {% if filter_team_id == team.id %}selected{% endif %}>{{ team.name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div id="entity-list">
+    <table>
+        <thead>
+            <tr>
+                <th>名称</th>
+                <th>所属团队</th>
+                <th>描述</th>
+                <th>类型</th>
+                <th>创建时间</th>
+                <th>操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for proj in projects %}
+            <tr id="row-{{ proj.id }}">
+                <td><strong>{{ proj.name }}</strong></td>
+                <td>{{ proj.team_name or '-' }}</td>
+                <td>{{ (proj.description or '-')[:50] }}</td>
+                <td>{{ proj.project_type or '-' }}</td>
+                <td>{{ proj.created_at[:16] if proj.created_at else '-' }}</td>
+                <td>
+                    {% if can('project:update') %}
+                    <button class="outline small" onclick="openModal('/dashboard/admin/projects?action=edit_form&id={{ proj.id }}')">编辑</button>
+                    {% endif %}
+                    {% if can('project:delete') %}
+                    <button class="outline small contrast" onclick="confirmAction('归档项目', '确定要归档项目「{{ proj.name }}」吗？', '/dashboard/admin/projects/{{ proj.id }}/action', 'DELETE')">归档</button>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% if not projects %}
+<p>暂无项目数据。</p>
+{% endif %}
+{% endblock %}

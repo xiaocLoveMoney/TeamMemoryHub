@@ -1,35 +1,35 @@
 {% extends "base.html" %}
 
-{% block title %}TMH - Overview{% endblock %}
+{% block title %}TMH - 概览{% endblock %}
 
 {% block content %}
-<h2>System Overview</h2>
+<h2>系统概览</h2>
 
 <div class="stat-grid">
     <article class="stat-card">
         <h3>{{ stats.total_memories }}</h3>
-        <small>Total Memories</small>
+        <small>记忆总数</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.total_users }}</h3>
-        <small>Users</small>
+        <small>用户数</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.total_teams }}</h3>
-        <small>Teams</small>
+        <small>团队数</small>
     </article>
     <article class="stat-card">
         <h3>{{ stats.total_projects }}</h3>
-        <small>Projects</small>
+        <small>项目数</small>
     </article>
 </div>
 
 <div class="grid">
     <article class="card">
-        <h4>质量 Distribution</h4>
+        <h4>质量分布</h4>
         <table>
             <thead>
-                <tr><th>状态</th><th>Count</th></tr>
+                <tr><th>状态</th><th>数量</th></tr>
             </thead>
             <tbody>
                 {% for q in stats.quality_dist %}
@@ -42,10 +42,10 @@
         </table>
     </article>
     <article class="card">
-        <h4>Recent Activity</h4>
+        <h4>最近活动</h4>
         <table>
             <thead>
-                <tr><th>Memory</th><th>Updated</th></tr>
+                <tr><th>记忆</th><th>更新时间</th></tr>
             </thead>
             <tbody>
                 {% for m in stats.recent_memories %}
@@ -58,4 +58,37 @@
         </table>
     </article>
 </div>
+
+{% if stats.trend_labels %}
+<article class="card">
+    <h4>活跃趋势（近 14 天）</h4>
+    <canvas id="trendChart" height="80"></canvas>
+</article>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if stats.trend_labels %}
+<script>
+new Chart(document.getElementById('trendChart'), {
+    type: 'line',
+    data: {
+        labels: {{ stats.trend_labels | tojson }},
+        datasets: [{
+            label: '新增记忆',
+            data: {{ stats.trend_data | tojson }},
+            borderColor: '#1565c0',
+            backgroundColor: 'rgba(21,101,192,0.1)',
+            fill: true,
+            tension: 0.3,
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } },
+    }
+});
+</script>
+{% endif %}
 {% endblock %}

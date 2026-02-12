@@ -50,6 +50,11 @@ class ApiKey范围(str, Enum):
     INGEST_ONLY = "ingest_only"
 
 
+class PermissionOverrideType(str, Enum):
+    ALLOW = "allow"
+    DENY = "deny"
+
+
 class Proposal状态(str, Enum):
     DRAFT = "draft"
     PENDING_REVIEW = "pending_review"
@@ -273,4 +278,25 @@ class MergeSuggestion(BaseModel):
     status: MergeSuggestion状态 = MergeSuggestion状态.PENDING
     reviewed_by: str | None = None
     reviewed_at: datetime | None = None
+    created_at: datetime | None = None
+
+
+# ========== 权限覆盖 (V1.6) ==========
+
+class PermissionOverrideCreate(BaseModel):
+    user_id: str
+    permission: str
+    type: PermissionOverrideType
+    reason: str | None = None
+    expires_at: datetime | None = None
+
+
+class PermissionOverride(BaseModel):
+    id: str
+    user_id: str
+    permission: str
+    type: PermissionOverrideType
+    granted_by: str
+    reason: str | None = None
+    expires_at: datetime | None = None
     created_at: datetime | None = None

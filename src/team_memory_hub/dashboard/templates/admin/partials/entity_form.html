@@ -1,0 +1,31 @@
+<!-- 通用实体表单 partial：由各管理页面的 form endpoint 渲染 -->
+<header>
+    <h3>{{ form_title }}</h3>
+</header>
+<form hx-{{ 'put' if edit_mode else 'post' }}="{{ form_action }}"
+      hx-target="#entity-list" hx-swap="innerHTML"
+      hx-on::after-request="if(event.detail.successful) closeModal()">
+    {% for field in fields %}
+    <label>
+        {{ field.label }}
+        {% if field.type == 'select' %}
+        <select name="{{ field.name }}" {% if field.required %}required{% endif %}>
+            {% for opt in field.options %}
+            <option value="{{ opt.value }}" {% if opt.value == field.value %}selected{% endif %}>{{ opt.label }}</option>
+            {% endfor %}
+        </select>
+        {% elif field.type == 'textarea' %}
+        <textarea name="{{ field.name }}" {% if field.required %}required{% endif %} rows="3">{{ field.value or '' }}</textarea>
+        {% else %}
+        <input type="{{ field.type or 'text' }}" name="{{ field.name }}"
+               value="{{ field.value or '' }}"
+               {% if field.required %}required{% endif %}
+               {% if field.placeholder %}placeholder="{{ field.placeholder }}"{% endif %}>
+        {% endif %}
+    </label>
+    {% endfor %}
+    <footer>
+        <button type="button" class="secondary" onclick="closeModal()">取消</button>
+        <button type="submit">{{ '保存' if edit_mode else '创建' }}</button>
+    </footer>
+</form>
