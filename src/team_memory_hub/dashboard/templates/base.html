@@ -4,47 +4,74 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}TMH 控制面板{% endblock %}</title>
+    <!-- Pico CSS -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <!-- TMH Design System -->
+    <link rel="stylesheet" href="/dashboard/static/css/tokens.css">
+    <link rel="stylesheet" href="/dashboard/static/css/base.css">
+    <link rel="stylesheet" href="/dashboard/static/css/components.css">
+    <link rel="stylesheet" href="/dashboard/static/css/layout.css">
+    <!-- HTMX + Chart.js -->
     <script src="https://unpkg.com/htmx.org@1.9.12"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
-    <style>
-        :root {
-            --nav-height: 56px;
-        }
-        nav { margin-bottom: 0; }
-        .container { padding-top: 1rem; }
-        .card { padding: 1.5rem; margin-bottom: 1rem; border: 1px solid var(--pico-muted-border-color); border-radius: 8px; }
-        .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
-        .stat-card { text-align: center; padding: 1rem; }
-        .stat-card h3 { margin: 0; font-size: 2rem; }
-        .stat-card small { color: var(--pico-muted-color); }
-        .badge { display: inline-block; padding: 0.2em 0.5em; border-radius: 4px; font-size: 0.8rem; }
-        .badge-community { background: #e3f2fd; color: #1565c0; }
-        .badge-verified { background: #e8f5e9; color: #2e7d32; }
-        .badge-pinned { background: #fff3e0; color: #e65100; }
-        .badge-stale { background: #fce4ec; color: #c62828; }
-        .badge-archived { background: #f5f5f5; color: #616161; }
-        table { width: 100%; }
-        .htmx-indicator { display: none; }
-        .htmx-request .htmx-indicator { display: inline; }
-    </style>
+    <!-- Theme (load early to prevent FOUC) -->
+    <script src="/dashboard/static/js/theme.js"></script>
     {% block extra_head %}{% endblock %}
 </head>
 <body>
-    <nav class="container-fluid">
-        <ul>
-            <li><strong>TMH Dashboard</strong></li>
-        </ul>
-        <ul>
-            <li><a href="/dashboard/">概览</a></li>
-            <li><a href="/dashboard/memories">记忆</a></li>
-            <li><a href="/dashboard/consolidation">合并</a></li>
-            <li><a href="/dashboard/specs">规范</a></li>
-            <li><a href="/dashboard/search">搜索</a></li>
-            {% if is_admin %}<li><a href="/dashboard/admin/teams">管理后台</a></li>{% endif %}
-        </ul>
+    <!-- Top Navigation Bar -->
+    <header class="tmh-topnav">
+        <button class="tmh-hamburger" id="drawer-toggle" aria-label="打开导航菜单">&#9776;</button>
+        <a href="/dashboard/" class="tmh-topnav-brand">TMH Dashboard</a>
+
+        <div class="tmh-topnav-center">
+            <div class="tmh-global-search">
+                <form action="/dashboard/search" method="get">
+                    <input type="search" name="query" placeholder="搜索记忆..." aria-label="全局搜索">
+                </form>
+            </div>
+        </div>
+
+        <div class="tmh-topnav-right">
+            <button class="tmh-theme-btn" id="theme-toggle" title="切换主题">&#9790;</button>
+            {% if user %}
+            <div class="tmh-user-menu" id="user-menu">
+                <button class="tmh-user-btn" onclick="document.getElementById('user-menu').classList.toggle('open')">
+                    <span class="tmh-user-avatar">{{ user.name[:1] | upper if user.name else 'U' }}</span>
+                    <span>{{ user.name or '用户' }}</span>
+                </button>
+                <div class="tmh-user-dropdown">
+                    <a href="/dashboard/logout">退出登录</a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tmh-tabs">
+        <a href="/dashboard/" class="tmh-tab {% if active_tab == 'overview' %}active{% endif %}">概览</a>
+        <a href="/dashboard/memories" class="tmh-tab {% if active_tab == 'memories' %}active{% endif %}">记忆</a>
+        <a href="/dashboard/consolidation" class="tmh-tab {% if active_tab == 'consolidation' %}active{% endif %}">合并</a>
+        <a href="/dashboard/specs" class="tmh-tab {% if active_tab == 'specs' %}active{% endif %}">规范</a>
+        <a href="/dashboard/search" class="tmh-tab {% if active_tab == 'search' %}active{% endif %}">搜索</a>
+        {% if is_admin %}
+        <span class="tmh-tab-spacer"></span>
+        <a href="/dashboard/admin/teams" class="tmh-tab {% if active_tab == 'admin' %}active{% endif %}">管理后台</a>
+        {% endif %}
     </nav>
 
+    <!-- Breadcrumb -->
+    {% block breadcrumb %}
+    <div class="container">
+        <div class="tmh-breadcrumb">
+            <a href="/dashboard/">概览</a>
+            {% block breadcrumb_items %}{% endblock %}
+        </div>
+    </div>
+    {% endblock %}
+
+    <!-- Main Content -->
     <main class="container">
         {% block content %}{% endblock %}
     </main>
@@ -53,6 +80,58 @@
         <small>Team Memory Hub v1.6.0</small>
     </footer>
 
+    <!-- Mobile Drawer -->
+    <div class="tmh-drawer-overlay" id="drawer-overlay"></div>
+    <aside class="tmh-drawer" id="drawer-nav">
+        <div class="tmh-drawer-header">
+            <strong>TMH Dashboard</strong>
+            <button class="tmh-drawer-close" id="drawer-close" aria-label="关闭导航">&times;</button>
+        </div>
+        <nav class="tmh-drawer-nav">
+            <a href="/dashboard/" class="{% if active_tab == 'overview' %}active{% endif %}">概览</a>
+            <a href="/dashboard/memories" class="{% if active_tab == 'memories' %}active{% endif %}">记忆</a>
+            <a href="/dashboard/consolidation" class="{% if active_tab == 'consolidation' %}active{% endif %}">合并</a>
+            <a href="/dashboard/specs" class="{% if active_tab == 'specs' %}active{% endif %}">规范</a>
+            <a href="/dashboard/search" class="{% if active_tab == 'search' %}active{% endif %}">搜索</a>
+            {% if is_admin %}
+            <hr class="tmh-drawer-divider">
+            <a href="/dashboard/admin/teams" class="{% if active_tab == 'admin' %}active{% endif %}">管理后台</a>
+            {% endif %}
+        </nav>
+    </aside>
+
+    <!-- Core JS -->
+    <script src="/dashboard/static/js/toast.js"></script>
+    <script src="/dashboard/static/js/modal.js"></script>
+    <script>
+    // Mobile drawer toggle
+    (function() {
+        var overlay = document.getElementById('drawer-overlay');
+        var drawer = document.getElementById('drawer-nav');
+        var toggle = document.getElementById('drawer-toggle');
+        var close = document.getElementById('drawer-close');
+
+        function openDrawer() {
+            overlay.classList.add('open');
+            drawer.classList.add('open');
+        }
+        function closeDrawer() {
+            overlay.classList.remove('open');
+            drawer.classList.remove('open');
+        }
+        if (toggle) toggle.addEventListener('click', openDrawer);
+        if (close) close.addEventListener('click', closeDrawer);
+        if (overlay) overlay.addEventListener('click', closeDrawer);
+
+        // Close user dropdown when clicking outside
+        document.addEventListener('click', function(e) {
+            var menu = document.getElementById('user-menu');
+            if (menu && !menu.contains(e.target)) {
+                menu.classList.remove('open');
+            }
+        });
+    })();
+    </script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

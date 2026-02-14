@@ -1,0 +1,318 @@
+/* ============================================
+   TMH Design Tokens
+   ============================================ */
+
+/* --- Base Palette --- */
+:root {
+  /* Primary (Blue) */
+  --tmh-color-primary-50: #eff6ff;
+  --tmh-color-primary-100: #dbeafe;
+  --tmh-color-primary-200: #bfdbfe;
+  --tmh-color-primary-300: #93c5fd;
+  --tmh-color-primary-400: #60a5fa;
+  --tmh-color-primary-500: #3b82f6;
+  --tmh-color-primary-600: #2563eb;
+  --tmh-color-primary-700: #1d4ed8;
+  --tmh-color-primary-800: #1e40af;
+  --tmh-color-primary-900: #1e3a8a;
+
+  /* Secondary (Slate) */
+  --tmh-color-secondary-50: #f8fafc;
+  --tmh-color-secondary-100: #f1f5f9;
+  --tmh-color-secondary-200: #e2e8f0;
+  --tmh-color-secondary-300: #cbd5e1;
+  --tmh-color-secondary-400: #94a3b8;
+  --tmh-color-secondary-500: #64748b;
+  --tmh-color-secondary-600: #475569;
+  --tmh-color-secondary-700: #334155;
+  --tmh-color-secondary-800: #1e293b;
+  --tmh-color-secondary-900: #0f172a;
+
+  /* Success (Green) */
+  --tmh-color-success-50: #f0fdf4;
+  --tmh-color-success-100: #dcfce7;
+  --tmh-color-success-200: #bbf7d0;
+  --tmh-color-success-300: #86efac;
+  --tmh-color-success-400: #4ade80;
+  --tmh-color-success-500: #22c55e;
+  --tmh-color-success-600: #16a34a;
+  --tmh-color-success-700: #15803d;
+  --tmh-color-success-800: #166534;
+  --tmh-color-success-900: #14532d;
+
+  /* Warning (Amber) */
+  --tmh-color-warning-50: #fffbeb;
+  --tmh-color-warning-100: #fef3c7;
+  --tmh-color-warning-200: #fde68a;
+  --tmh-color-warning-300: #fcd34d;
+  --tmh-color-warning-400: #fbbf24;
+  --tmh-color-warning-500: #f59e0b;
+  --tmh-color-warning-600: #d97706;
+  --tmh-color-warning-700: #b45309;
+  --tmh-color-warning-800: #92400e;
+  --tmh-color-warning-900: #78350f;
+
+  /* Error (Red) */
+  --tmh-color-error-50: #fef2f2;
+  --tmh-color-error-100: #fee2e2;
+  --tmh-color-error-200: #fecaca;
+  --tmh-color-error-300: #fca5a5;
+  --tmh-color-error-400: #f87171;
+  --tmh-color-error-500: #ef4444;
+  --tmh-color-error-600: #dc2626;
+  --tmh-color-error-700: #b91c1c;
+  --tmh-color-error-800: #991b1b;
+  --tmh-color-error-900: #7f1d1d;
+
+  /* Info (Cyan) */
+  --tmh-color-info-50: #ecfeff;
+  --tmh-color-info-100: #cffafe;
+  --tmh-color-info-200: #a5f3fc;
+  --tmh-color-info-300: #67e8f9;
+  --tmh-color-info-400: #22d3ee;
+  --tmh-color-info-500: #06b6d4;
+  --tmh-color-info-600: #0891b2;
+  --tmh-color-info-700: #0e7490;
+  --tmh-color-info-800: #155e75;
+  --tmh-color-info-900: #164e63;
+
+  /* Neutral (Gray) */
+  --tmh-color-neutral-50: #fafafa;
+  --tmh-color-neutral-100: #f5f5f5;
+  --tmh-color-neutral-200: #e5e5e5;
+  --tmh-color-neutral-300: #d4d4d4;
+  --tmh-color-neutral-400: #a3a3a3;
+  --tmh-color-neutral-500: #737373;
+  --tmh-color-neutral-600: #525252;
+  --tmh-color-neutral-700: #404040;
+  --tmh-color-neutral-800: #262626;
+  --tmh-color-neutral-900: #171717;
+
+  /* Purple (for admin badge) */
+  --tmh-color-purple-50: #faf5ff;
+  --tmh-color-purple-100: #f3e8ff;
+  --tmh-color-purple-200: #e9d5ff;
+  --tmh-color-purple-500: #a855f7;
+  --tmh-color-purple-700: #7e22ce;
+  --tmh-color-purple-900: #581c87;
+
+  /* --- Spacing --- */
+  --tmh-space-xs: 4px;
+  --tmh-space-sm: 8px;
+  --tmh-space-md: 16px;
+  --tmh-space-lg: 24px;
+  --tmh-space-xl: 32px;
+  --tmh-space-2xl: 48px;
+
+  /* --- Border Radius --- */
+  --tmh-radius-sm: 4px;
+  --tmh-radius-md: 8px;
+  --tmh-radius-lg: 12px;
+  --tmh-radius-full: 9999px;
+
+  /* --- Shadows --- */
+  --tmh-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --tmh-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --tmh-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+
+  /* --- Typography --- */
+  --tmh-font-size-xs: 0.75rem;
+  --tmh-font-size-sm: 0.875rem;
+  --tmh-font-size-base: 1rem;
+  --tmh-font-size-lg: 1.125rem;
+  --tmh-font-size-xl: 1.25rem;
+  --tmh-font-size-2xl: 1.5rem;
+  --tmh-line-height-tight: 1.25;
+  --tmh-line-height-normal: 1.5;
+  --tmh-line-height-relaxed: 1.75;
+
+  /* --- Transitions --- */
+  --tmh-transition-fast: 150ms ease;
+  --tmh-transition-normal: 200ms ease;
+  --tmh-transition-slow: 300ms ease;
+}
+
+/* ============================================
+   Light Theme (default)
+   ============================================ */
+[data-theme="light"] {
+  /* Backgrounds */
+  --tmh-bg-primary: #ffffff;
+  --tmh-bg-secondary: var(--tmh-color-secondary-50);
+  --tmh-bg-tertiary: var(--tmh-color-secondary-100);
+  --tmh-bg-elevated: #ffffff;
+  --tmh-bg-overlay: rgba(0, 0, 0, 0.5);
+  --tmh-bg-page: var(--tmh-color-secondary-50);
+
+  /* Text */
+  --tmh-text-primary: var(--tmh-color-secondary-900);
+  --tmh-text-secondary: var(--tmh-color-secondary-600);
+  --tmh-text-muted: var(--tmh-color-secondary-400);
+  --tmh-text-inverse: #ffffff;
+
+  /* Borders */
+  --tmh-border-default: var(--tmh-color-secondary-200);
+  --tmh-border-strong: var(--tmh-color-secondary-300);
+
+  /* Interactive */
+  --tmh-interactive-primary: var(--tmh-color-primary-600);
+  --tmh-interactive-primary-hover: var(--tmh-color-primary-700);
+  --tmh-interactive-primary-text: #ffffff;
+
+  /* Sidebar */
+  --tmh-sidebar-bg: var(--tmh-bg-primary);
+  --tmh-sidebar-active-bg: var(--tmh-color-primary-50);
+  --tmh-sidebar-active-text: var(--tmh-color-primary-700);
+  --tmh-sidebar-active-border: var(--tmh-color-primary-600);
+
+  /* Cards */
+  --tmh-card-bg: #ffffff;
+  --tmh-card-border: var(--tmh-color-secondary-200);
+
+  /* Badge semantic colors */
+  --tmh-badge-community-bg: var(--tmh-color-info-100);
+  --tmh-badge-community-text: var(--tmh-color-info-800);
+  --tmh-badge-verified-bg: var(--tmh-color-success-100);
+  --tmh-badge-verified-text: var(--tmh-color-success-800);
+  --tmh-badge-pinned-bg: var(--tmh-color-warning-100);
+  --tmh-badge-pinned-text: var(--tmh-color-warning-800);
+  --tmh-badge-stale-bg: var(--tmh-color-error-100);
+  --tmh-badge-stale-text: var(--tmh-color-error-800);
+  --tmh-badge-archived-bg: var(--tmh-color-neutral-100);
+  --tmh-badge-archived-text: var(--tmh-color-neutral-700);
+
+  /* Role badges */
+  --tmh-badge-admin-bg: var(--tmh-color-purple-100);
+  --tmh-badge-admin-text: var(--tmh-color-purple-900);
+  --tmh-badge-maintainer-bg: var(--tmh-color-success-100);
+  --tmh-badge-maintainer-text: var(--tmh-color-success-800);
+  --tmh-badge-member-bg: var(--tmh-color-info-100);
+  --tmh-badge-member-text: var(--tmh-color-info-800);
+  --tmh-badge-viewer-bg: var(--tmh-color-neutral-100);
+  --tmh-badge-viewer-text: var(--tmh-color-neutral-700);
+
+  /* Status */
+  --tmh-status-active: var(--tmh-color-success-700);
+  --tmh-status-inactive: var(--tmh-color-error-700);
+
+  /* Nav */
+  --tmh-nav-bg: #ffffff;
+  --tmh-nav-border: var(--tmh-color-secondary-200);
+  --tmh-nav-tab-active: var(--tmh-color-primary-600);
+  --tmh-nav-tab-text: var(--tmh-color-secondary-600);
+  --tmh-nav-tab-active-text: var(--tmh-color-primary-700);
+
+  /* Toast */
+  --tmh-toast-success-bg: var(--tmh-color-success-50);
+  --tmh-toast-success-border: var(--tmh-color-success-500);
+  --tmh-toast-success-text: var(--tmh-color-success-800);
+  --tmh-toast-error-bg: var(--tmh-color-error-50);
+  --tmh-toast-error-border: var(--tmh-color-error-500);
+  --tmh-toast-error-text: var(--tmh-color-error-800);
+  --tmh-toast-warning-bg: var(--tmh-color-warning-50);
+  --tmh-toast-warning-border: var(--tmh-color-warning-500);
+  --tmh-toast-warning-text: var(--tmh-color-warning-800);
+  --tmh-toast-info-bg: var(--tmh-color-info-50);
+  --tmh-toast-info-border: var(--tmh-color-info-500);
+  --tmh-toast-info-text: var(--tmh-color-info-800);
+
+  /* Score bar */
+  --tmh-score-high: var(--tmh-color-success-500);
+  --tmh-score-medium: var(--tmh-color-warning-500);
+  --tmh-score-low: var(--tmh-color-neutral-400);
+}
+
+/* ============================================
+   Dark Theme
+   ============================================ */
+[data-theme="dark"] {
+  /* Backgrounds */
+  --tmh-bg-primary: var(--tmh-color-secondary-900);
+  --tmh-bg-secondary: var(--tmh-color-secondary-800);
+  --tmh-bg-tertiary: var(--tmh-color-secondary-700);
+  --tmh-bg-elevated: var(--tmh-color-secondary-800);
+  --tmh-bg-overlay: rgba(0, 0, 0, 0.7);
+  --tmh-bg-page: var(--tmh-color-secondary-900);
+
+  /* Text */
+  --tmh-text-primary: var(--tmh-color-secondary-50);
+  --tmh-text-secondary: var(--tmh-color-secondary-300);
+  --tmh-text-muted: var(--tmh-color-secondary-500);
+  --tmh-text-inverse: var(--tmh-color-secondary-900);
+
+  /* Borders */
+  --tmh-border-default: var(--tmh-color-secondary-700);
+  --tmh-border-strong: var(--tmh-color-secondary-600);
+
+  /* Interactive */
+  --tmh-interactive-primary: var(--tmh-color-primary-500);
+  --tmh-interactive-primary-hover: var(--tmh-color-primary-400);
+  --tmh-interactive-primary-text: #ffffff;
+
+  /* Sidebar */
+  --tmh-sidebar-bg: var(--tmh-color-secondary-800);
+  --tmh-sidebar-active-bg: rgba(59, 130, 246, 0.15);
+  --tmh-sidebar-active-text: var(--tmh-color-primary-400);
+  --tmh-sidebar-active-border: var(--tmh-color-primary-500);
+
+  /* Cards */
+  --tmh-card-bg: var(--tmh-color-secondary-800);
+  --tmh-card-border: var(--tmh-color-secondary-700);
+
+  /* Badge semantic colors */
+  --tmh-badge-community-bg: rgba(6, 182, 212, 0.15);
+  --tmh-badge-community-text: var(--tmh-color-info-300);
+  --tmh-badge-verified-bg: rgba(34, 197, 94, 0.15);
+  --tmh-badge-verified-text: var(--tmh-color-success-300);
+  --tmh-badge-pinned-bg: rgba(245, 158, 11, 0.15);
+  --tmh-badge-pinned-text: var(--tmh-color-warning-300);
+  --tmh-badge-stale-bg: rgba(239, 68, 68, 0.15);
+  --tmh-badge-stale-text: var(--tmh-color-error-300);
+  --tmh-badge-archived-bg: rgba(115, 115, 115, 0.15);
+  --tmh-badge-archived-text: var(--tmh-color-neutral-400);
+
+  /* Role badges */
+  --tmh-badge-admin-bg: rgba(168, 85, 247, 0.15);
+  --tmh-badge-admin-text: var(--tmh-color-purple-200);
+  --tmh-badge-maintainer-bg: rgba(34, 197, 94, 0.15);
+  --tmh-badge-maintainer-text: var(--tmh-color-success-300);
+  --tmh-badge-member-bg: rgba(6, 182, 212, 0.15);
+  --tmh-badge-member-text: var(--tmh-color-info-300);
+  --tmh-badge-viewer-bg: rgba(115, 115, 115, 0.15);
+  --tmh-badge-viewer-text: var(--tmh-color-neutral-400);
+
+  /* Status */
+  --tmh-status-active: var(--tmh-color-success-400);
+  --tmh-status-inactive: var(--tmh-color-error-400);
+
+  /* Nav */
+  --tmh-nav-bg: var(--tmh-color-secondary-900);
+  --tmh-nav-border: var(--tmh-color-secondary-700);
+  --tmh-nav-tab-active: var(--tmh-color-primary-400);
+  --tmh-nav-tab-text: var(--tmh-color-secondary-400);
+  --tmh-nav-tab-active-text: var(--tmh-color-primary-300);
+
+  /* Toast */
+  --tmh-toast-success-bg: rgba(34, 197, 94, 0.1);
+  --tmh-toast-success-border: var(--tmh-color-success-600);
+  --tmh-toast-success-text: var(--tmh-color-success-300);
+  --tmh-toast-error-bg: rgba(239, 68, 68, 0.1);
+  --tmh-toast-error-border: var(--tmh-color-error-600);
+  --tmh-toast-error-text: var(--tmh-color-error-300);
+  --tmh-toast-warning-bg: rgba(245, 158, 11, 0.1);
+  --tmh-toast-warning-border: var(--tmh-color-warning-600);
+  --tmh-toast-warning-text: var(--tmh-color-warning-300);
+  --tmh-toast-info-bg: rgba(6, 182, 212, 0.1);
+  --tmh-toast-info-border: var(--tmh-color-info-600);
+  --tmh-toast-info-text: var(--tmh-color-info-300);
+
+  /* Score bar */
+  --tmh-score-high: var(--tmh-color-success-400);
+  --tmh-score-medium: var(--tmh-color-warning-400);
+  --tmh-score-low: var(--tmh-color-neutral-600);
+
+  /* Shadows (darker for dark theme) */
+  --tmh-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --tmh-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --tmh-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.4);
+}

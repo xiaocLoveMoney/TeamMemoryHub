@@ -7,9 +7,9 @@ import string
 from datetime import datetime, timedelta
 from typing import Any
 
+import bcrypt as _bcrypt
 from fastapi import APIRouter, Depends, HTTPException, status
 from jose import JWTError, jwt
-from passlib.context import CryptContext
 
 from team_memory_hub.config import get_config
 from team_memory_hub.server.dependencies import get_current_user, get_db
@@ -20,21 +20,23 @@ from team_memory_hub.storage.models import (
     TokenResponse,
     User,
     UserCreate,
+    UserRole,
 )
 
 router = APIRouter()
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-
 
 def hash_password(password: str) -> str:
     """使用 bcrypt 对密码进行哈希处理。"""
-    return pwd_context.hash(password)
+    return _bcrypt.hashpw(password.encode("utf-8"), _bcrypt.gensalt()).decode("utf-8")
 
 
 def verify_password(plain: str, hashed: str) -> bool:
     """验证密码是否与哈希匹配。"""
-    return pwd_context.verify(plain, hashed)
+    try:
+        return _bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+    except Exception:
+        return False
 
 
 def create_access_token(data: dict[str, Any], expires_delta: timedelta | None = None) -> str:
@@ -183,13 +185,16 @@ async def register(data: UserCreate, db: Database = Depends(get_db)):
             detail="团队未找到",
         )
 
+    # 公开注册强制 role=member，防止权限提升
+    forced_role = UserRole.MEMBER
+
     user_id = f"usr_{''.join(secrets.choice(string.ascii_lowercase + string.digits) for _ in range(8))}"
     password_hash = hash_password(data.password)
 
     await db.execute(
         """INSERT INTO users (id, name, email, role, team_id, password_hash)
            VALUES (?, ?, ?, ?, ?, ?)""",
-        (user_id, data.name, data.email, data.role, data.team_id, password_hash),
+        (user_id, data.name, data.email, forced_role, data.team_id, password_hash),
     )
     await db.commit()
 
@@ -197,6 +202,6 @@ async def register(data: UserCreate, db: Database = Depends(get_db)):
         id=user_id,
         name=data.name,
         email=data.email,
-        role=data.role,
+        role=forced_role,
         team_id=data.team_id,
     )

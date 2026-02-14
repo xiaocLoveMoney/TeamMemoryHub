@@ -7,6 +7,7 @@
 
 传输层：
   - HTTP POST /rpc          — 原始 JSON-RPC 端点
+  - POST /streamable        — Streamable HTTP transport（单端点 JSON-RPC）
   - GET /sse                — SSE transport（Chatbox 等客户端使用）
   - POST /messages          — SSE transport 消息端点
 
@@ -597,6 +598,25 @@ async def sse_messages(
         await queue.put(response)
 
     return {"ok": True}
+
+
+# ========== Streamable HTTP Transport ==========
+
+@router.post("/streamable")
+async def streamable_http(
+    request: Request,
+    current_user: User = Depends(api_key_auth("mcp_only")),
+    db: Database = Depends(get_db),
+):
+    """Streamable HTTP transport: 单端点接收 JSON-RPC 请求并返回 JSON 响应。
+
+    兼容仅支持 HTTP POST 的 MCP 客户端（如 Chatbox）。
+    """
+    body = await request.json()
+    response = await _process_rpc(body, request, current_user, db)
+    if response is None:
+        return {"jsonrpc": "2.0", "result": {}, "id": body.get("id")}
+    return response
 
 
 # ========== REST convenience endpoints ==========

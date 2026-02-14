@@ -127,10 +127,9 @@ class TestFullFlow:
         })
         assert resp.status_code == 200
 
-        # 9. 验证记忆
+        # 9. 验证记忆（公开注册用户被强制为 member，不能执行 maintainer+ 操作）
         resp = await client.post(f"/api/v1/memories/{memory_id}/verify", headers=headers)
-        assert resp.status_code == 200
-        assert resp.json()["quality"] == "verified"
+        assert resp.status_code == 403
 
         # 10. Get versions
         resp = await client.get(f"/api/v1/memories/{memory_id}/versions", headers=headers)

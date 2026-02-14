@@ -44,11 +44,28 @@ async def get_current_user(
     # 首先尝试 API 密钥认证
     user = await _try_api_key_auth(db, token)
     if user:
+        # 注入 user_id 供审计中间件使用
+        request.state.user_id = user.id
+        # API Key scope 强制检查
+        key_scope = getattr(user, "_api_key_scope", "full_access")
+        request.state.api_key_scope = key_scope
+        if key_scope == "read_only" and request.method in ("POST", "PUT", "DELETE", "PATCH"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"API key scope '{key_scope}' insufficient for write operations",
+            )
+        if key_scope == "mcp_only" and not request.url.path.startswith("/api/v1/mcp"):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"API key scope '{key_scope}' restricted to MCP endpoints only",
+            )
         return user
 
     # 尝试 JWT 认证
     user = await _try_jwt_auth(db, token)
     if user:
+        # 注入 user_id 供审计中间件使用
+        request.state.user_id = user.id
         return user
 
     raise HTTPException(

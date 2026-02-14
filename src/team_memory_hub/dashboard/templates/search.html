@@ -2,51 +2,36 @@
 
 {% block title %}TMH - 搜索调试{% endblock %}
 
+{% block breadcrumb_items %}
+<span class="separator">/</span>
+<span class="current">搜索调试</span>
+{% endblock %}
+
 {% block content %}
 <h2>搜索调试</h2>
 
 <form hx-post="/dashboard/search/run" hx-target="#search-results" hx-indicator="#search-loading">
-    <div class="grid">
-        <input type="text" name="query" placeholder="输入搜索关键词..." required>
-        <select name="scope">
-            <option value="">所有范围</option>
-            <option value="private">私有</option>
-            <option value="project">项目</option>
-            <option value="team">团队</option>
-        </select>
-        <button type="submit">搜索</button>
+    <div class="toolbar">
+        <div class="toolbar-left" style="flex:1">
+            <input type="text" name="query" placeholder="输入搜索关键词..." required style="max-width:400px">
+            <select name="scope">
+                <option value="">所有范围</option>
+                <option value="private">私有</option>
+                <option value="project">项目</option>
+                <option value="team">团队</option>
+            </select>
+        </div>
+        <div class="toolbar-right">
+            <button type="submit">搜索</button>
+        </div>
     </div>
 </form>
 
-<span id="search-loading" class="htmx-indicator" aria-busy="true">搜索中...</span>
+<div id="search-loading" class="htmx-indicator">
+    {% include "partials/skeleton_table.html" %}
+</div>
 
 <div id="search-results">
-    {% if results is defined %}
-    <h4>搜索结果（共 {{ results | length }} 条）</h4>
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>摘要</th>
-                <th>评分</th>
-                <th>范围</th>
-                <th>类别</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for r in results %}
-            <tr>
-                <td><code>{{ r.id }}</code></td>
-                <td>{{ r.summary[:80] }}</td>
-                <td>{{ "%.3f" | format(r.score) if r.score is defined else '-' }}</td>
-                <td>{{ r.scope }}</td>
-                <td>{{ r.category }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="5">暂无结果。</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    {% endif %}
+    {% include "partials/search_results.html" %}
 </div>
 {% endblock %}

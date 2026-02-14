@@ -1,0 +1,18 @@
+/* ============================================
+   TMH Page-Specific Styles
+   ============================================ */
+
+/* --- Login Page --- */
+/* (styles are inline in login.html since it's standalone) */
+
+/* --- Overview Page --- */
+.sparkline {
+  display: block;
+  margin: var(--tmh-space-xs) auto 0;
+}
+
+/* --- Admin CSS (migrated from admin.css) --- */
+/* dialog override removed — using custom modal */
+/* admin layout, sidebar, toolbar, batch-actions → moved to layout.css */
+/* badges, status → moved to components.css and base.css */
+/* pagination → moved to components.css */

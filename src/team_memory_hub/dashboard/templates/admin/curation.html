@@ -1,49 +1,60 @@
 {% extends "admin/_layout.html" %}
 {% block title %}记忆审核 - TMH 管理后台{% endblock %}
 
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">记忆审核</span>
+{% endblock %}
+
 {% block admin_content %}
 <h2>记忆审核</h2>
 
 <!-- 质量状态统计 -->
-<div class="stat-grid" style="margin-bottom: 1rem;">
+<div class="stat-grid" style="margin-bottom:var(--tmh-space-md)">
     {% for q, cnt in quality_stats.items() %}
-    <div class="stat-card card">
+    <div class="stat-card">
         <h3>{{ cnt }}</h3>
         <small><span class="badge badge-{{ q }}">{{ q }}</span></small>
     </div>
     {% endfor %}
 </div>
 
-<!-- 过滤器 -->
-<div class="admin-toolbar">
-    <select hx-get="/dashboard/admin/curation" hx-target=".admin-content" hx-swap="innerHTML"
-            name="quality" hx-include="this">
-        <option value="community" {% if filter_quality == 'community' %}selected{% endif %}>社区（待审核）</option>
-        <option value="verified" {% if filter_quality == 'verified' %}selected{% endif %}>已验证</option>
-        <option value="pinned" {% if filter_quality == 'pinned' %}selected{% endif %}>已置顶</option>
-        <option value="stale" {% if filter_quality == 'stale' %}selected{% endif %}>已过时</option>
-        <option value="archived" {% if filter_quality == 'archived' %}selected{% endif %}>已归档</option>
-    </select>
-
+<!-- 工具栏 -->
+<div class="toolbar">
+    <div class="toolbar-left">
+        <select hx-get="/dashboard/admin/curation" hx-target=".admin-content" hx-swap="innerHTML"
+                name="quality" hx-include="this" style="max-width:200px">
+            <option value="community" {% if filter_quality == 'community' %}selected{% endif %}>社区（待审核）</option>
+            <option value="verified" {% if filter_quality == 'verified' %}selected{% endif %}>已验证</option>
+            <option value="pinned" {% if filter_quality == 'pinned' %}selected{% endif %}>已置顶</option>
+            <option value="stale" {% if filter_quality == 'stale' %}selected{% endif %}>已过时</option>
+            <option value="archived" {% if filter_quality == 'archived' %}selected{% endif %}>已归档</option>
+        </select>
+    </div>
     {% if can('curation:batch_verify') %}
-    <div class="batch-actions">
-        <span>批量操作：</span>
-        <button class="small outline" onclick="batchAction('verify')">验证</button>
-        <button class="small outline" onclick="batchAction('pin')">置顶</button>
-        {% if can('curation:batch_archive') %}
-        <button class="small outline" onclick="batchAction('stale')">标记过时</button>
-        <button class="small outline contrast" onclick="batchAction('archive')">归档</button>
-        {% endif %}
+    <div class="toolbar-right">
+        <div class="batch-actions">
+            <span>批量:</span>
+            <button class="small outline" onclick="batchAction('verify')">验证</button>
+            <button class="small outline" onclick="batchAction('pin')">置顶</button>
+            {% if can('curation:batch_archive') %}
+            <button class="small outline" onclick="batchAction('stale')">过时</button>
+            <button class="small outline contrast" onclick="batchAction('archive')">归档</button>
+            {% endif %}
+        </div>
     </div>
     {% endif %}
 </div>
 
+<div class="tmh-select-count" id="curation-select-count"></div>
+
 <!-- 记忆列表 -->
 <div id="entity-list">
+    <div class="tmh-table-wrapper">
     <table>
         <thead>
             <tr>
-                <th><input type="checkbox" id="select-all" onchange="toggleAll(this)"></th>
+                <th><input type="checkbox" id="select-all"></th>
                 <th>摘要</th>
                 <th>分类</th>
                 <th>范围</th>
@@ -59,7 +70,7 @@
                 <td>
                     <details>
                         <summary>{{ m.summary[:80] }}{% if m.summary|length > 80 %}...{% endif %}</summary>
-                        <div style="padding: 0.5rem; font-size: 0.85rem;">
+                        <div style="padding:var(--tmh-space-sm);font-size:var(--tmh-font-size-sm)">
                             <p><strong>ID:</strong> {{ m.id }}</p>
                             <p><strong>标签:</strong> {{ m.tags | join(', ') if m.tags else '无' }}</p>
                             <p><strong>质量评分:</strong> {{ m.quality_score }}</p>
@@ -75,30 +86,33 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 
 {% if not memories %}
-<p>当前筛选条件下无记忆数据。</p>
+<p style="color:var(--tmh-text-muted)">当前筛选条件下无记忆数据。</p>
 {% endif %}
 
 <script>
-function toggleAll(el) {
-    document.querySelectorAll('.row-check').forEach(function(cb) { cb.checked = el.checked; });
-}
-
 function batchAction(action) {
     var ids = [];
     document.querySelectorAll('.row-check:checked').forEach(function(cb) { ids.push(cb.value); });
-    if (ids.length === 0) { alert('请至少选择一条记忆'); return; }
+    if (ids.length === 0) { TMH.toast.show({type: 'warning', message: '请至少选择一条记忆'}); return; }
 
-    fetch('/dashboard/admin/curation/batch', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        credentials: 'same-origin',
-        body: JSON.stringify({memory_ids: ids, action: action})
-    }).then(function(resp) {
-        if (resp.ok) { location.reload(); }
-        else { resp.text().then(function(t) { alert(t || '操作失败'); }); }
+    TMH.modal.confirm('批量操作', '确定对 ' + ids.length + ' 条记忆执行「' + action + '」操作？', function() {
+        fetch('/dashboard/admin/curation/batch', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            credentials: 'same-origin',
+            body: JSON.stringify({memory_ids: ids, action: action})
+        }).then(function(resp) {
+            if (resp.ok) {
+                TMH.toast.show({type: 'success', message: '批量操作成功'});
+                setTimeout(function() { location.reload(); }, 500);
+            } else {
+                resp.text().then(function(t) { TMH.toast.show({type: 'error', message: t || '操作失败'}); });
+            }
+        });
     });
 }
 </script>

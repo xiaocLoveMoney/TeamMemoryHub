@@ -329,3 +329,44 @@ class TestErrors:
         ), headers=ADMIN_HEADERS)
         result = _parse_tool_result(resp.json())
         assert "error" in result
+
+
+# ========== Streamable HTTP Transport ==========
+
+
+class TestStreamableHTTP:
+    @pytest.mark.asyncio
+    async def test_initialize_via_streamable(self, app_client: AsyncClient):
+        """POST /mcp should handle initialize."""
+        resp = await app_client.post(
+            "/mcp", json=_rpc("initialize"), headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 200
+        info = resp.json()["result"]["serverInfo"]
+        assert info["name"] == "team-memory-hub"
+        assert info["version"] == "1.6.0"
+
+    @pytest.mark.asyncio
+    async def test_tool_call_via_streamable(self, app_client: AsyncClient):
+        """POST /mcp should handle tools/call."""
+        resp = await app_client.post(
+            "/mcp", json=_tool_call("search_memory", {"query": "test"}),
+            headers=ADMIN_HEADERS,
+        )
+        assert resp.status_code == 200
+        result = _parse_tool_result(resp.json())
+        assert "count" in result
+
+    @pytest.mark.asyncio
+    async def test_no_auth_streamable(self, app_client: AsyncClient):
+        """POST /mcp without auth should return 401."""
+        resp = await app_client.post("/mcp", json=_rpc("initialize"))
+        assert resp.status_code == 401
+
+    @pytest.mark.asyncio
+    async def test_unknown_method_streamable(self, app_client: AsyncClient):
+        """POST /mcp with unknown method should return -32601."""
+        resp = await app_client.post(
+            "/mcp", json=_rpc("unknown/method"), headers=ADMIN_HEADERS,
+        )
+        assert resp.json()["error"]["code"] == -32601

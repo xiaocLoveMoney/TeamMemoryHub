@@ -22,7 +22,7 @@ class TestCLIInit:
         (tmp_path / "src").mkdir()
         (tmp_path / "src" / "main.py").write_text("print('hello')")
 
-        from cli.main import cmd_init
+        from team_memory_hub.cli import cmd_init
 
         args = MagicMock()
         args.directory = str(tmp_path)
@@ -44,7 +44,7 @@ class TestCLIInit:
         """tmh init with tool creates hooks."""
         (tmp_path / "pyproject.toml").write_text('[project]\nname = "test"\n')
 
-        from cli.main import cmd_init
+        from team_memory_hub.cli import cmd_init
 
         args = MagicMock()
         args.directory = str(tmp_path)
@@ -65,7 +65,7 @@ class TestCLISpecs:
             "dependencies": {"react": "^18.0.0"},
         }))
 
-        from cli.main import cmd_specs
+        from team_memory_hub.cli import cmd_specs
 
         args = MagicMock()
         args.action = "detect"
@@ -84,7 +84,7 @@ class TestCLISpecs:
             "root = true\n\n[*]\nindent_style = space\nindent_size = 4\n"
         )
 
-        from cli.main import cmd_specs
+        from team_memory_hub.cli import cmd_specs
 
         args = MagicMock()
         args.action = "normalize"
@@ -102,7 +102,7 @@ class TestCLISpecs:
             "root = true\n\n[*]\nindent_size = 4\n"
         )
 
-        from cli.main import cmd_specs
+        from team_memory_hub.cli import cmd_specs
 
         args = MagicMock()
         args.action = "compare"
@@ -117,7 +117,7 @@ class TestCLISpecs:
 class TestCLIParser:
     def test_parser_no_command(self):
         """No command shows help and exits."""
-        from cli.main import main
+        from team_memory_hub.cli import main
 
         with pytest.raises(SystemExit) as exc_info:
             with patch("sys.argv", ["tmh"]):
@@ -126,7 +126,7 @@ class TestCLIParser:
 
     def test_parser_store_requires_content(self):
         """Store command requires --content."""
-        from cli.main import main
+        from team_memory_hub.cli import main
 
         with pytest.raises(SystemExit):
             with patch("sys.argv", ["tmh", "store"]):
@@ -134,7 +134,7 @@ class TestCLIParser:
 
     def test_parser_search_requires_query(self):
         """Search command requires query argument."""
-        from cli.main import main
+        from team_memory_hub.cli import main
 
         with pytest.raises(SystemExit):
             with patch("sys.argv", ["tmh", "search"]):

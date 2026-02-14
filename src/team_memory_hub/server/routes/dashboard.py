@@ -80,8 +80,7 @@ async def login_submit(
     config = get_config()
 
     # 支持用户名或邮箱登录，逐个验证密码
-    from passlib.context import CryptContext
-    _pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
+    from team_memory_hub.server.routes.auth import verify_password
 
     candidates = await db.fetch_all(
         "SELECT * FROM users WHERE (name = ? COLLATE NOCASE OR email = ? COLLATE NOCASE) AND is_active = 1",
@@ -89,7 +88,7 @@ async def login_submit(
     )
     row = None
     for candidate in candidates:
-        if candidate.get("password_hash") and _pwd.verify(password, candidate["password_hash"]):
+        if candidate.get("password_hash") and verify_password(password, candidate["password_hash"]):
             row = candidate
             break
 
@@ -268,10 +267,10 @@ async def search_run(
     )
     results = [_parse_memory_row(r) for r in rows]
 
-    user = await _get_session_user(request, db)
-    return templates.TemplateResponse("search.html", _base_context(
-        request, user, results=results,
-    ))
+    return templates.TemplateResponse("partials/search_results.html", {
+        "request": request,
+        "results": results,
+    })
 
 
 # ========== Helpers ==========

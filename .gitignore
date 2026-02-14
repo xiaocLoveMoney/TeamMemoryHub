@@ -63,3 +63,5 @@ nul
 # Project specific
 .translation_backup/
 .claude/
+
+docs/

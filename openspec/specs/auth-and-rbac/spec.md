@@ -33,6 +33,12 @@
 - `system:view_config` → ADMIN
 - `system:update_config` → ADMIN
 
+公开注册接口（`POST /api/v1/auth/register`）SHALL 强制将 `role` 设为 `member`，忽略用户提交的角色值。仅管理后台受保护接口（`POST /api/v1/admin/users`）可创建非 member 角色用户。
+
+`get_current_user` 依赖 SHALL 在成功认证后将 `user.id` 写入 `request.state.user_id`，以供审计中间件使用。
+
+当通过 API Key 认证时，`get_current_user` SHALL 将 key 的 `scope` 存储到 `request.state.api_key_scope`。对于 `read_only` scope 的 key，系统 SHALL 拒绝 POST/PUT/DELETE/PATCH 请求（返回 403）。对于 `mcp_only` scope 的 key，系统 SHALL 仅允许 MCP 相关路由。
+
 #### Scenario: Member creates proposal
 - **WHEN** member 角色用户调用 `POST /api/specs/proposals`
 - **THEN** 系统创建提案成功
@@ -52,3 +58,23 @@
 #### Scenario: Permission check without user_id is backward compatible
 - **WHEN** 调用 `check_permission(role=MEMBER, permission="memory:read_team")`（不传 user_id）
 - **THEN** 行为与修改前完全一致，仅基于角色级别判断
+
+#### Scenario: Public registration forces member role
+- **WHEN** 攻击者调用 `POST /api/v1/auth/register` 并提交 `role=admin`
+- **THEN** 系统忽略提交的角色值，创建的用户 role 为 `member`
+
+#### Scenario: Admin endpoint can create admin user
+- **WHEN** admin 用户调用 `POST /api/v1/admin/users` 并指定 `role=admin`
+- **THEN** 系统成功创建 admin 角色用户
+
+#### Scenario: API Key scope enforcement for read_only
+- **WHEN** 使用 `read_only` scope 的 API Key 调用 `POST /api/v1/memories`
+- **THEN** 系统返回 403 Forbidden，提示 scope 不足
+
+#### Scenario: API Key scope enforcement for mcp_only
+- **WHEN** 使用 `mcp_only` scope 的 API Key 调用 `GET /api/v1/admin/users`
+- **THEN** 系统返回 403 Forbidden，提示 scope 不足
+
+#### Scenario: Audit log captures authenticated user_id
+- **WHEN** 已认证用户执行 POST/PUT/DELETE/PATCH 操作
+- **THEN** 审计日志记录的 user_id 为该用户的实际 ID，而非 "anonymous"

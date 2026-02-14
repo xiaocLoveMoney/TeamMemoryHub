@@ -1,0 +1,9 @@
+{# Skeleton loading for stat cards #}
+<div class="stat-grid">
+    {% for _ in range(count or 4) %}
+    <article class="stat-card">
+        <div class="tmh-skeleton tmh-skeleton-line short" style="margin:0 auto var(--tmh-space-sm) auto;height:2rem;width:60px"></div>
+        <div class="tmh-skeleton tmh-skeleton-line" style="margin:0 auto;height:12px;width:80px"></div>
+    </article>
+    {% endfor %}
+</div>

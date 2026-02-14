@@ -1,15 +1,25 @@
 {% extends "admin/_layout.html" %}
 {% block title %}团队管理 - TMH 管理后台{% endblock %}
 
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">团队管理</span>
+{% endblock %}
+
 {% block admin_content %}
-<h2>
-    团队管理
-    {% if can('team:create') %}
-    <button class="small" onclick="openModal('/dashboard/admin/teams?action=create_form')">+ 新建团队</button>
-    {% endif %}
-</h2>
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h2 style="margin:0">团队管理</h2>
+    </div>
+    <div class="toolbar-right">
+        {% if can('team:create') %}
+        <button class="small" onclick="openModal('/dashboard/admin/teams?action=create_form')">+ 新建团队</button>
+        {% endif %}
+    </div>
+</div>
 
 <div id="entity-list">
+    <div class="tmh-table-wrapper">
     <table>
         <thead>
             <tr>
@@ -39,9 +49,10 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 
 {% if not teams %}
-<p>暂无团队数据。</p>
+<p style="color:var(--tmh-text-muted)">暂无团队数据。</p>
 {% endif %}
 {% endblock %}

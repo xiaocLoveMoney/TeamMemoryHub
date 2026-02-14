@@ -1,28 +1,33 @@
 {% extends "admin/_layout.html" %}
 {% block title %}系统配置 - TMH 管理后台{% endblock %}
 
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">系统配置</span>
+{% endblock %}
+
 {% block admin_content %}
 <h2>系统配置</h2>
 
 <!-- 系统统计 -->
-<div class="stat-grid" style="margin-bottom: 1.5rem;">
-    <div class="stat-card card">
+<div class="stat-grid" style="margin-bottom:var(--tmh-space-lg)">
+    <div class="stat-card">
         <h3>{{ stats.memories }}</h3>
         <small>记忆总数</small>
     </div>
-    <div class="stat-card card">
+    <div class="stat-card">
         <h3>{{ stats.users }}</h3>
         <small>用户总数</small>
     </div>
-    <div class="stat-card card">
+    <div class="stat-card">
         <h3>{{ stats.teams }}</h3>
         <small>团队总数</small>
     </div>
-    <div class="stat-card card">
+    <div class="stat-card">
         <h3>{{ stats.projects }}</h3>
         <small>项目总数</small>
     </div>
-    <div class="stat-card card">
+    <div class="stat-card">
         <h3>{{ stats.db_size_mb }} MB</h3>
         <small>数据库大小</small>
     </div>
@@ -42,12 +47,11 @@
     <div class="config-item">
         <span class="key">{{ item.field }}</span>
         {% if item.editable and can('system:update_config') %}
-        <input type="text" value="{{ item.value }}" id="cfg-{{ item.key | replace('.', '-') }}"
-               style="margin-bottom: 0; max-width: 200px;">
+        <input type="text" value="{{ item.value }}" id="cfg-{{ item.key | replace('.', '-') }}">
         <button class="small outline" onclick="updateConfig('{{ item.key }}', document.getElementById('cfg-{{ item.key | replace('.', '-') }}').value)">保存</button>
         {% else %}
         <span>{{ item.value }}</span>
-        <span style="font-size: 0.75rem; color: var(--pico-muted-color);">只读</span>
+        <span style="font-size:var(--tmh-font-size-xs);color:var(--tmh-text-muted)">只读</span>
         {% endif %}
     </div>
     {% endfor %}
@@ -67,10 +71,10 @@ function updateConfig(key, value) {
         return resp.json();
     }).then(function(data) {
         if (data.updated && Object.keys(data.updated).length > 0) {
-            alert('配置已更新: ' + JSON.stringify(data.updated));
+            TMH.toast.show({type: 'success', message: '配置已更新'});
         }
         if (data.errors && Object.keys(data.errors).length > 0) {
-            alert('错误: ' + JSON.stringify(data.errors));
+            TMH.toast.show({type: 'error', message: '错误: ' + JSON.stringify(data.errors)});
         }
     });
 }

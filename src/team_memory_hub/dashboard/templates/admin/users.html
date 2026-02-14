@@ -1,26 +1,33 @@
 {% extends "admin/_layout.html" %}
 {% block title %}用户管理 - TMH 管理后台{% endblock %}
 
-{% block admin_content %}
-<h2>
-    用户管理
-    {% if can('user:create') %}
-    <button class="small" onclick="openModal('/dashboard/admin/users?action=create_form')">+ 新建用户</button>
-    {% endif %}
-</h2>
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">用户管理</span>
+{% endblock %}
 
-<div class="admin-toolbar">
-    <select hx-get="/dashboard/admin/users" hx-target=".admin-content" hx-swap="innerHTML"
-            name="role" hx-include="this">
-        <option value="">所有角色</option>
-        <option value="admin" {% if filter_role == 'admin' %}selected{% endif %}>管理员</option>
-        <option value="maintainer" {% if filter_role == 'maintainer' %}selected{% endif %}>维护者</option>
-        <option value="member" {% if filter_role == 'member' %}selected{% endif %}>成员</option>
-        <option value="viewer" {% if filter_role == 'viewer' %}selected{% endif %}>观察者</option>
-    </select>
+{% block admin_content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h2 style="margin:0">用户管理</h2>
+        <select hx-get="/dashboard/admin/users" hx-target=".admin-content" hx-swap="innerHTML"
+                name="role" hx-include="this" style="max-width:160px">
+            <option value="">所有角色</option>
+            <option value="admin" {% if filter_role == 'admin' %}selected{% endif %}>管理员</option>
+            <option value="maintainer" {% if filter_role == 'maintainer' %}selected{% endif %}>维护者</option>
+            <option value="member" {% if filter_role == 'member' %}selected{% endif %}>成员</option>
+            <option value="viewer" {% if filter_role == 'viewer' %}selected{% endif %}>观察者</option>
+        </select>
+    </div>
+    <div class="toolbar-right">
+        {% if can('user:create') %}
+        <button class="small" onclick="openModal('/dashboard/admin/users?action=create_form')">+ 新建用户</button>
+        {% endif %}
+    </div>
 </div>
 
 <div id="entity-list">
+    <div class="tmh-table-wrapper">
     <table>
         <thead>
             <tr>
@@ -60,7 +67,7 @@
                     </button>
                     {% endif %}
                     {% if can('user:manage_roles') %}
-                    <select class="small" style="display:inline-block; width:auto; margin:0; padding:0.2rem;"
+                    <select class="small" style="display:inline-block;width:auto;margin:0;padding:2px 4px;"
                             hx-post="/dashboard/admin/users/{{ u.id }}/change-role"
                             hx-vals='js:{"role": event.target.value}'
                             hx-swap="none">
@@ -74,9 +81,10 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 
 {% if not users %}
-<p>暂无用户数据。</p>
+<p style="color:var(--tmh-text-muted)">暂无用户数据。</p>
 {% endif %}
 {% endblock %}

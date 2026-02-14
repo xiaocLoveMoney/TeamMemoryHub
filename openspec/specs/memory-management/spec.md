@@ -3,6 +3,8 @@
 ### Requirement: Memory CRUD operations
 系统 SHALL 提供完整的记忆 CRUD API：创建（`POST /api/memories`）、读取摘要（`GET /api/memories/:id`）、读取原文（`GET /api/memories/:id/detail`）、更新（`PUT /api/memories/:id`）、删除（`DELETE /api/memories/:id`）、列表（`GET /api/memories`）。
 
+列表接口（`GET /api/memories`）SHALL 默认启用私有数据隔离（`include_private=False`），确保私有记忆仅对其所有者可见。
+
 #### Scenario: Create team memory
 - **WHEN** member 用户调用 `POST /api/memories` 提交 content、scope=team、category=decision、tags
 - **THEN** 系统生成唯一 ID（mem_前缀 + 8 位随机字符），将摘要写入 SQLite，原文写入文件系统，生成 embedding 向量，返回记忆 ID
@@ -16,6 +18,10 @@
 #### Scenario: Delete memory
 - **WHEN** 记忆所有者或 admin 调用 `DELETE /api/memories/:id`
 - **THEN** 系统删除 SQLite 索引记录和文件系统中的原文文件
+
+#### Scenario: Private memory isolation in list
+- **WHEN** 用户 A 调用 `GET /api/memories` 列出同团队记忆
+- **THEN** 结果中不包含用户 B 的 scope=private 记忆，仅包含用户 A 自己的私有记忆和所有非私有记忆
 
 ### Requirement: Memory scope classification
 系统 SHALL 支持三种记忆 scope：private（仅本人）、project（项目范围）、team（团队范围）。
@@ -38,9 +44,26 @@
 ### Requirement: Memory quality lifecycle
 系统 SHALL 实现记忆质量生命周期：community → verified → stale → archived，以及 pinned 置顶状态。
 
+质量生命周期接口（`/verify`、`/stale`、`/pin`、`/archive`）SHALL 先加载目标记忆并验证：
+1. 记忆存在
+2. 记忆的 `team_id` 与当前用户的 `team_id` 匹配
+3. 对 `/stale` 和 `/archive`，要求当前用户为 MAINTAINER 角色或记忆所有者
+
 #### Scenario: Verify memory
 - **WHEN** maintainer 调用 `POST /api/memories/:id/verify`
 - **THEN** 记忆 quality 更新为 verified，记录 verified_by 和 verified_at
+
+#### Scenario: Cross-team quality change rejected
+- **WHEN** 用户尝试对不属于自己团队的记忆调用 `/verify`
+- **THEN** 系统返回 403 Forbidden
+
+#### Scenario: Stale requires maintainer or owner
+- **WHEN** 普通 member 用户（非记忆所有者）调用 `POST /api/memories/:id/stale`
+- **THEN** 系统返回 403 Forbidden
+
+#### Scenario: Owner can mark own memory stale
+- **WHEN** 记忆所有者调用 `POST /api/memories/:id/stale`
+- **THEN** 记忆 quality 更新为 stale
 
 #### Scenario: Auto stale detection
 - **WHEN** 记忆 180 天未被检索

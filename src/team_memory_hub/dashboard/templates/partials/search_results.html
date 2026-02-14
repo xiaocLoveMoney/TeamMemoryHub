@@ -1,0 +1,41 @@
+{% if results is defined %}
+<h4>搜索结果（共 {{ results | length }} 条）</h4>
+<div class="tmh-table-wrapper">
+<table>
+    <thead>
+        <tr>
+            <th>摘要</th>
+            <th>评分</th>
+            <th>范围</th>
+            <th>类别</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in results %}
+        <tr>
+            <td>
+                <a href="/dashboard/memories?highlight={{ r.id }}">{{ r.summary[:80] }}</a>
+            </td>
+            <td>
+                {% if r.score is defined %}
+                <div class="score-bar">
+                    <div class="score-bar-track">
+                        <div class="score-bar-fill {% if r.score >= 0.7 %}high{% elif r.score >= 0.4 %}medium{% else %}low{% endif %}"
+                             style="width:{{ (r.score * 100) | int }}%"></div>
+                    </div>
+                    <span class="score-bar-value">{{ "%.3f" | format(r.score) }}</span>
+                </div>
+                {% else %}
+                -
+                {% endif %}
+            </td>
+            <td>{{ r.scope }}</td>
+            <td>{{ r.category }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4" style="color:var(--tmh-text-muted)">暂无结果。</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}

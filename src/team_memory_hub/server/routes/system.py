@@ -15,7 +15,7 @@ router = APIRouter()
 @router.get("/health")
 async def health_check():
     """基本健康检查。"""
-    return {"status": "ok", "version": "0.1.0"}
+    return {"status": "ok", "version": "1.6.0"}
 
 
 @router.get("/settings")

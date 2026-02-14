@@ -95,7 +95,7 @@ async def list_memories(
         quality=quality,
         page=page,
         page_size=page_size,
-        include_private=True,  # 在 list_memories 内部处理隔离
+        include_private=False,  # 启用私有数据隔离
     )
 
     return MemoryListResponse(
@@ -235,9 +235,12 @@ async def verify_memory(
 ):
     """Mark memory as verified (需要维护者权限+)."""
     store = _get_memory_store(request, db)
-    success = await store.update_quality(memory_id, "verified", current_user.id)
-    if not success:
+    memory = await store.get(memory_id)
+    if memory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="记忆未找到")
+    if memory.team_id != current_user.team_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权操作其他团队的记忆")
+    await store.update_quality(memory_id, "verified", current_user.id)
     return await store.get(memory_id)
 
 
@@ -248,11 +251,17 @@ async def mark_stale(
     current_user: User = Depends(get_current_user),
     db: Database = Depends(get_db),
 ):
-    """Mark memory as stale."""
+    """Mark memory as stale (需要维护者权限或记忆所有者)."""
     store = _get_memory_store(request, db)
-    success = await store.update_quality(memory_id, "stale", current_user.id)
-    if not success:
+    memory = await store.get(memory_id)
+    if memory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="记忆未找到")
+    if memory.team_id != current_user.team_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权操作其他团队的记忆")
+    from team_memory_hub.core.rbac import has_minimum_role
+    if memory.owner_id != current_user.id and not has_minimum_role(current_user.role, UserRole.MAINTAINER):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="需要维护者权限或记忆所有者")
+    await store.update_quality(memory_id, "stale", current_user.id)
     return await store.get(memory_id)
 
 
@@ -265,9 +274,12 @@ async def pin_memory(
 ):
     """Pin a memory (需要维护者权限+)."""
     store = _get_memory_store(request, db)
-    success = await store.update_quality(memory_id, "pinned", current_user.id)
-    if not success:
+    memory = await store.get(memory_id)
+    if memory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="记忆未找到")
+    if memory.team_id != current_user.team_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权操作其他团队的记忆")
+    await store.update_quality(memory_id, "pinned", current_user.id)
     return await store.get(memory_id)
 
 
@@ -278,11 +290,17 @@ async def archive_memory(
     current_user: User = Depends(get_current_user),
     db: Database = Depends(get_db),
 ):
-    """Archive a memory."""
+    """Archive a memory (需要维护者权限或记忆所有者)."""
     store = _get_memory_store(request, db)
-    success = await store.update_quality(memory_id, "archived", current_user.id)
-    if not success:
+    memory = await store.get(memory_id)
+    if memory is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="记忆未找到")
+    if memory.team_id != current_user.team_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无权操作其他团队的记忆")
+    from team_memory_hub.core.rbac import has_minimum_role
+    if memory.owner_id != current_user.id and not has_minimum_role(current_user.role, UserRole.MAINTAINER):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="需要维护者权限或记忆所有者")
+    await store.update_quality(memory_id, "archived", current_user.id)
     return await store.get(memory_id)
 
 

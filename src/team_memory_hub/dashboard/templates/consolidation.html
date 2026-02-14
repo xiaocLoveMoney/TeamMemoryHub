@@ -2,6 +2,11 @@
 
 {% block title %}TMH - 合并建议{% endblock %}
 
+{% block breadcrumb_items %}
+<span class="separator">/</span>
+<span class="current">合并建议</span>
+{% endblock %}
+
 {% block content %}
 <h2>合并建议</h2>
 
@@ -25,39 +30,66 @@
 </div>
 
 <h3>待处理建议</h3>
-<table>
-    <thead>
-        <tr>
-            <th>ID</th>
-            <th>原始记忆</th>
-            <th>相似度</th>
-            <th>置信度</th>
-            <th>范围</th>
-            <th>创建时间</th>
-            <th>操作</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for s in suggestions %}
-        <tr>
-            <td><code>{{ s.id }}</code></td>
-            <td>{{ s.original_ids | join(', ') }}</td>
-            <td>{{ "%.2f" | format(s.avg_similarity) }}</td>
-            <td>{{ "%.2f" | format(s.confidence) }}</td>
-            <td>{{ s.scope }}</td>
-            <td>{{ s.created_at }}</td>
-            <td>
-                <button class="outline" style="padding:0.2em 0.5em;font-size:0.75rem"
-                    hx-post="/api/v1/consolidation/suggestions/{{ s.id }}/accept" hx-swap="none"
-                    hx-confirm="确定接受此合并建议？">接受</button>
-                <button class="outline secondary" style="padding:0.2em 0.5em;font-size:0.75rem"
-                    hx-post="/api/v1/consolidation/suggestions/{{ s.id }}/reject" hx-swap="none"
-                    hx-confirm="确定拒绝此建议？">拒绝</button>
-            </td>
-        </tr>
-        {% else %}
-        <tr><td colspan="6">暂无待处理建议。</td></tr>
-        {% endfor %}
-    </tbody>
-</table>
+
+{% if suggestions %}
+<div class="tmh-suggestion-grid">
+    {% for s in suggestions %}
+    <div class="tmh-suggestion-card" id="suggestion-{{ s.id }}">
+        <div class="tmh-suggestion-card-header">
+            <code>{{ s.id }}</code>
+            <span class="badge">{{ s.scope }}</span>
+        </div>
+        <div class="tmh-suggestion-card-meta">
+            <span>相似度: <strong>{{ "%.0f" | format(s.avg_similarity * 100) }}%</strong></span>
+            <span>置信度:
+                <div class="score-bar" style="display:inline-flex;width:80px;vertical-align:middle">
+                    <div class="score-bar-track">
+                        <div class="score-bar-fill {% if s.confidence >= 0.7 %}high{% elif s.confidence >= 0.4 %}medium{% else %}low{% endif %}"
+                             style="width:{{ (s.confidence * 100) | int }}%"></div>
+                    </div>
+                </div>
+                {{ "%.0f" | format(s.confidence * 100) }}%
+            </span>
+        </div>
+        <p style="font-size:var(--tmh-font-size-sm);color:var(--tmh-text-secondary);margin-bottom:var(--tmh-space-sm)">
+            原始记忆: {{ s.original_ids | join(', ') }}
+        </p>
+        <small style="color:var(--tmh-text-muted)">{{ s.created_at }}</small>
+        <div class="tmh-suggestion-card-actions">
+            <button class="outline small"
+                onclick="handleSuggestion('{{ s.id }}', 'accept')">接受</button>
+            <button class="outline small secondary"
+                onclick="handleSuggestion('{{ s.id }}', 'reject')">拒绝</button>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p style="color:var(--tmh-text-muted)">暂无待处理建议。</p>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+function handleSuggestion(id, action) {
+    var title = action === 'accept' ? '接受合并建议' : '拒绝合并建议';
+    var message = action === 'accept' ? '确定接受此合并建议？' : '确定拒绝此建议？';
+    TMH.modal.confirm(title, message, function() {
+        fetch('/api/v1/consolidation/suggestions/' + id + '/' + action, {
+            method: 'POST', credentials: 'same-origin'
+        }).then(function(resp) {
+            if (resp.ok) {
+                TMH.toast.show({type: 'success', message: action === 'accept' ? '已接受合并建议' : '已拒绝建议'});
+                var card = document.getElementById('suggestion-' + id);
+                if (card) {
+                    card.classList.add('fade-out');
+                    setTimeout(function() { card.remove(); }, 300);
+                }
+            } else {
+                resp.text().then(function(t) { TMH.toast.show({type: 'error', message: t || '操作失败'}); });
+            }
+        });
+    });
+}
+</script>
 {% endblock %}

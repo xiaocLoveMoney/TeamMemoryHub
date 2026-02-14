@@ -1,0 +1,16 @@
+/* TMH Admin — Additional overrides (migrated to modular CSS)
+   This file is kept for backwards compatibility.
+   All styles have been moved to:
+   - tokens.css (design tokens, badge colors)
+   - base.css (status indicators, small buttons)
+   - components.css (badges, pagination, table wrapper)
+   - layout.css (admin layout, sidebar, toolbar, batch actions, config)
+   - pages.css (page-specific styles)
+*/
+
+/* Import the new modular system */
+@import url('/dashboard/static/css/tokens.css');
+@import url('/dashboard/static/css/base.css');
+@import url('/dashboard/static/css/components.css');
+@import url('/dashboard/static/css/layout.css');
+@import url('/dashboard/static/css/pages.css');

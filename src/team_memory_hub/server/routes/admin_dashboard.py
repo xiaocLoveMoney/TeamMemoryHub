@@ -464,12 +464,8 @@ async def users_create(
         return HTMLResponse("邮箱已被使用", status_code=400)
 
     user_id = _gen_id("usr")
-    try:
-        from passlib.hash import bcrypt
-        password_hash = bcrypt.hash(password)
-    except ImportError:
-        import hashlib
-        password_hash = hashlib.sha256(password.encode()).hexdigest()
+    from team_memory_hub.server.routes.auth import hash_password
+    password_hash = hash_password(password)
 
     await db.execute(
         "INSERT INTO users (id, name, email, role, team_id, password_hash) VALUES (?, ?, ?, ?, ?, ?)",

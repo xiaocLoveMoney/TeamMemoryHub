@@ -1,25 +1,32 @@
 {% extends "admin/_layout.html" %}
 {% block title %}项目管理 - TMH 管理后台{% endblock %}
 
-{% block admin_content %}
-<h2>
-    项目管理
-    {% if can('project:create') %}
-    <button class="small" onclick="openModal('/dashboard/admin/projects?action=create_form')">+ 新建项目</button>
-    {% endif %}
-</h2>
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">项目管理</span>
+{% endblock %}
 
-<div class="admin-toolbar">
-    <select hx-get="/dashboard/admin/projects" hx-target=".admin-content" hx-swap="innerHTML"
-            name="team_id" hx-include="this">
-        <option value="">所有团队</option>
-        {% for team in teams %}
-        <option value="{{ team.id }}" {% if filter_team_id == team.id %}selected{% endif %}>{{ team.name }}</option>
-        {% endfor %}
-    </select>
+{% block admin_content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h2 style="margin:0">项目管理</h2>
+        <select hx-get="/dashboard/admin/projects" hx-target=".admin-content" hx-swap="innerHTML"
+                name="team_id" hx-include="this" style="max-width:160px">
+            <option value="">所有团队</option>
+            {% for team in teams %}
+            <option value="{{ team.id }}" {% if filter_team_id == team.id %}selected{% endif %}>{{ team.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="toolbar-right">
+        {% if can('project:create') %}
+        <button class="small" onclick="openModal('/dashboard/admin/projects?action=create_form')">+ 新建项目</button>
+        {% endif %}
+    </div>
 </div>
 
 <div id="entity-list">
+    <div class="tmh-table-wrapper">
     <table>
         <thead>
             <tr>
@@ -51,9 +58,10 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 
 {% if not projects %}
-<p>暂无项目数据。</p>
+<p style="color:var(--tmh-text-muted)">暂无项目数据。</p>
 {% endif %}
 {% endblock %}

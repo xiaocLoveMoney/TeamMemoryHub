@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import importlib
 import logging
+from pathlib import Path
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from team_memory_hub.config import get_config
 from team_memory_hub.storage.database import Database
@@ -108,6 +110,11 @@ def create_app() -> FastAPI:
 
         logger.info("TMH application stopped")
 
+    # ========== 静态文件 ==========
+    _static_dir = Path(__file__).resolve().parent.parent / "dashboard" / "static"
+    if _static_dir.is_dir():
+        app.mount("/dashboard/static", StaticFiles(directory=str(_static_dir)), name="dashboard-static")
+
     # ========== 注册路由 ==========
 
     # Phase 1 核心路由（始终存在）
@@ -141,6 +148,13 @@ def create_app() -> FastAPI:
     _try_include_router(app, "team_memory_hub.server.routes.chats", "/api/v1/chats", ["chats"])
     _try_include_router(app, "team_memory_hub.server.routes.preferences", "/api/v1/preferences", ["preferences"])
     _try_include_router(app, "team_memory_hub.server.routes.mcp", "/api/v1/mcp", ["mcp"])
+
+    # ========== Streamable HTTP /mcp 顶层端点 ==========
+    try:
+        from team_memory_hub.server.mcp_server import streamable_http as _streamable_handler
+        app.post("/mcp", tags=["mcp"])(_streamable_handler)
+    except Exception:
+        pass
 
     # ========== 健康检查 ==========
     @app.get("/api/v1/health")

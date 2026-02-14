@@ -440,12 +440,8 @@ async def create_user(
 
     user_id = _gen_id("usr")
     # 密码哈希
-    try:
-        from passlib.hash import bcrypt
-        password_hash = bcrypt.hash(data.password)
-    except ImportError:
-        import hashlib
-        password_hash = hashlib.sha256(data.password.encode()).hexdigest()
+    from team_memory_hub.server.routes.auth import hash_password
+    password_hash = hash_password(data.password)
 
     await db.execute(
         "INSERT INTO users (id, name, email, role, team_id, password_hash) VALUES (?, ?, ?, ?, ?, ?)",
@@ -637,8 +633,8 @@ async def list_curation_memories(
 ):
     await _require_perm("curation:batch_verify", current_user, db)
 
-    conditions: list[str] = []
-    params: list[Any] = []
+    conditions: list[str] = ["m.team_id = ?"]
+    params: list[Any] = [current_user.team_id]
     if quality:
         conditions.append("m.quality = ?")
         params.append(quality)
@@ -691,6 +687,27 @@ async def batch_curation(
     }
     new_quality = action_quality_map[data.action]
     now = datetime.now(timezone.utc).isoformat()
+
+    # 校验所有 memory_ids 属于当前用户团队
+    if data.memory_ids:
+        placeholders = ",".join("?" for _ in data.memory_ids)
+        rows = await db.fetch_all(
+            f"SELECT id, team_id FROM memories WHERE id IN ({placeholders})",
+            tuple(data.memory_ids),
+        )
+        found_ids = {r["id"] for r in rows}
+        for r in rows:
+            if r["team_id"] != current_user.team_id:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail=f"记忆 {r['id']} 不属于当前团队，批量操作已拒绝",
+                )
+        missing = set(data.memory_ids) - found_ids
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"记忆未找到: {', '.join(missing)}",
+            )
 
     updated = 0
     for mid in data.memory_ids:
@@ -785,13 +802,20 @@ async def update_system_config(
             errors[key] = "配置项不存在"
             continue
 
-        field_info = section_obj.__dataclass_fields__[field_name]
+        current_value = getattr(section_obj, field_name)
         try:
-            if field_info.type is bool:
-                coerced = bool(value)
-            elif field_info.type is int:
+            if isinstance(current_value, bool):
+                str_val = str(value).lower().strip()
+                if str_val in ("true", "1", "yes"):
+                    coerced = True
+                elif str_val in ("false", "0", "no"):
+                    coerced = False
+                else:
+                    errors[key] = f"无效的布尔值: {value}"
+                    continue
+            elif isinstance(current_value, int):
                 coerced = int(value)
-            elif field_info.type is float:
+            elif isinstance(current_value, float):
                 coerced = float(value)
             else:
                 coerced = str(value)

@@ -5,27 +5,103 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>TMH - 登录</title>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <link rel="stylesheet" href="/dashboard/static/css/tokens.css">
+    <link rel="stylesheet" href="/dashboard/static/css/base.css">
+    <script src="/dashboard/static/js/theme.js"></script>
     <style>
-        body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-        .login-card { max-width: 400px; width: 100%; padding: 2rem; }
-        .login-card h2 { text-align: center; margin-bottom: 1.5rem; }
-        .error { color: var(--pico-del-color); text-align: center; margin-bottom: 1rem; }
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, var(--tmh-color-primary-50) 0%, var(--tmh-bg-page) 50%, var(--tmh-color-primary-100) 100%);
+        }
+        [data-theme="dark"] body {
+            background: linear-gradient(135deg, var(--tmh-color-secondary-900) 0%, var(--tmh-color-secondary-800) 50%, var(--tmh-color-primary-900) 100%);
+        }
+        .login-card {
+            max-width: 400px;
+            width: 100%;
+            padding: var(--tmh-space-2xl);
+            background: var(--tmh-card-bg);
+            border: 1px solid var(--tmh-card-border);
+            border-radius: var(--tmh-radius-lg);
+            box-shadow: var(--tmh-shadow-lg);
+        }
+        .login-brand {
+            text-align: center;
+            margin-bottom: var(--tmh-space-lg);
+        }
+        .login-brand-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--tmh-radius-md);
+            background: var(--tmh-interactive-primary);
+            color: var(--tmh-interactive-primary-text);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: var(--tmh-font-size-2xl);
+            font-weight: 700;
+            margin-bottom: var(--tmh-space-sm);
+        }
+        .login-brand h2 {
+            margin: 0;
+            font-size: var(--tmh-font-size-xl);
+        }
+        .login-brand small {
+            color: var(--tmh-text-secondary);
+            font-size: var(--tmh-font-size-sm);
+        }
+        .login-error {
+            background: var(--tmh-toast-error-bg);
+            color: var(--tmh-toast-error-text);
+            border-left: 4px solid var(--tmh-toast-error-border);
+            padding: var(--tmh-space-sm) var(--tmh-space-md);
+            border-radius: var(--tmh-radius-sm);
+            margin-bottom: var(--tmh-space-md);
+            font-size: var(--tmh-font-size-sm);
+            animation: shake 0.4s ease;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .login-error + form input { border-color: var(--tmh-color-error-400); }
+        .login-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: var(--tmh-space-lg);
+        }
+        .login-footer small { color: var(--tmh-text-muted); }
     </style>
 </head>
 <body>
     <article class="login-card">
-        <h2>TMH 控制面板</h2>
+        <div class="login-brand">
+            <div class="login-brand-icon">T</div>
+            <h2>Team Memory Hub</h2>
+            <small>团队知识记忆管理系统</small>
+        </div>
+
         {% if error %}
-        <p class="error">{{ error }}</p>
+        <div class="login-error">{{ error }}</div>
         {% endif %}
+
         <form method="post" action="/dashboard/login">
             <label for="username">用户名 / 邮箱</label>
             <input type="text" id="username" name="username" required autofocus>
             <label for="password">密码</label>
             <input type="password" id="password" name="password" required>
-            <button type="submit">登录</button>
+            <button type="submit" style="width:100%">登录</button>
         </form>
-        <small style="text-align:center;display:block;margin-top:1rem">Team Memory Hub v1.6.0</small>
+
+        <div class="login-footer">
+            <small>v1.6.0</small>
+            <button class="tmh-theme-btn" id="theme-toggle" title="切换主题">&#9790;</button>
+        </div>
     </article>
 </body>
 </html>

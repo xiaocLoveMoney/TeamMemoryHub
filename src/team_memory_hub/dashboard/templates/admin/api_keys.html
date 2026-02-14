@@ -1,20 +1,27 @@
 {% extends "admin/_layout.html" %}
 {% block title %}API Key 管理 - TMH 管理后台{% endblock %}
 
-{% block admin_content %}
-<h2>API Key 管理</h2>
+{% block admin_breadcrumb %}
+<span class="separator">/</span>
+<span class="current">API Key 管理</span>
+{% endblock %}
 
-<div class="admin-toolbar">
-    <select hx-get="/dashboard/admin/api-keys" hx-target=".admin-content" hx-swap="innerHTML"
-            name="user_id" hx-include="this">
-        <option value="">所有用户</option>
-        {% for u in users %}
-        <option value="{{ u.id }}" {% if filter_user_id == u.id %}selected{% endif %}>{{ u.name }}</option>
-        {% endfor %}
-    </select>
+{% block admin_content %}
+<div class="toolbar">
+    <div class="toolbar-left">
+        <h2 style="margin:0">API Key 管理</h2>
+        <select hx-get="/dashboard/admin/api-keys" hx-target=".admin-content" hx-swap="innerHTML"
+                name="user_id" hx-include="this" style="max-width:160px">
+            <option value="">所有用户</option>
+            {% for u in users %}
+            <option value="{{ u.id }}" {% if filter_user_id == u.id %}selected{% endif %}>{{ u.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
 </div>
 
 <div id="entity-list">
+    <div class="tmh-table-wrapper">
     <table>
         <thead>
             <tr>
@@ -56,9 +63,10 @@
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </div>
 
 {% if not api_keys %}
-<p>暂无 API Key 数据。</p>
+<p style="color:var(--tmh-text-muted)">暂无 API Key 数据。</p>
 {% endif %}
 {% endblock %}
