@@ -56,5 +56,5 @@ README SHALL 列出所有安装方式及其适用场景。
 - **THEN** 安装所有 embedding 和 llm 可选依赖
 
 #### Scenario: Docker 安装
-- **WHEN** 用户执行 `docker run -p 8000:8000 xiaoc/team-memory-hub`
+- **WHEN** 用户执行 `docker run -p 8000:8000 xiaoclab/team-memory-hub`
 - **THEN** TMH 服务启动并监听 8000 端口

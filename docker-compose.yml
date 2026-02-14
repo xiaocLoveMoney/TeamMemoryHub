@@ -1,60 +1,62 @@
+x-tmh-base: &tmh-base
+  image: python:3.11-slim
+  working_dir: /app
+  volumes:
+    - .:/app
+    - tmh-data:/app/data
+    - tmh-pip-cache:/root/.cache/pip
+  env_file:
+    - path: .env
+      required: false
+  environment: &tmh-env
+    TMH_SERVER_HOST: "0.0.0.0"
+    TMH_SERVER_PORT: "8000"
+    TMH_DATABASE_PATH: /app/data/team_memory.db
+    TMH_DATA_DIR: /app/data
+    TMH_JWT_SECRET: ${TMH_JWT_SECRET:-change-me-in-production}
+    TMH_EMBEDDING_PROVIDER: ${TMH_EMBEDDING_PROVIDER:-openai_compatible}
+    TMH_EMBEDDING_BASE_URL: ${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
+    TMH_EMBEDDING_MODEL: ${TMH_EMBEDDING_MODEL:-nomic-embed-text}
+    TMH_LOG_LEVEL: ${TMH_LOG_LEVEL:-INFO}
+  networks:
+    - tmh-net
+
 services:
   tmh:
-    build: .
-    image: xiaoc/team-memory-hub:latest
+    <<: *tmh-base
     container_name: team-memory-hub
     ports:
       - "${TMH_SERVER_PORT:-8000}:8000"
-    volumes:
-      - tmh-data:/app/data
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - TMH_SERVER_HOST=0.0.0.0
-      - TMH_SERVER_PORT=8000
-      - TMH_DATABASE_PATH=/app/data/team_memory.db
-      - TMH_DATA_DIR=/app/data
-      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-change-me-in-production}
-      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
-      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
-      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
-      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-INFO}
-    networks:
-      - tmh-net
+    command: >
+      bash -c "
+        pip install --quiet -e '.[embedding]' &&
+        exec uvicorn team_memory_hub.server.app:create_app
+          --factory --host 0.0.0.0 --port 8000
+      "
     restart: unless-stopped
 
   # --- dev profile: hot-reload + ollama ---
   tmh-dev:
-    build: .
+    <<: *tmh-base
     container_name: team-memory-hub-dev
     profiles:
       - dev
     ports:
       - "${TMH_SERVER_PORT:-8000}:8000"
-    volumes:
-      - tmh-data:/app/data
-      - ./src:/app/src:ro
-      - ./main.py:/app/main.py:ro
-    env_file:
-      - path: .env
-        required: false
     environment:
-      - TMH_SERVER_HOST=0.0.0.0
-      - TMH_SERVER_PORT=8000
-      - TMH_SERVER_DEBUG=true
-      - TMH_DATABASE_PATH=/app/data/team_memory.db
-      - TMH_DATA_DIR=/app/data
-      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-dev-secret}
-      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
-      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
-      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
-      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-DEBUG}
-    command: ["uvicorn", "team_memory_hub.server.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
+      <<: *tmh-env
+      TMH_SERVER_DEBUG: "true"
+      TMH_JWT_SECRET: ${TMH_JWT_SECRET:-dev-secret}
+      TMH_LOG_LEVEL: ${TMH_LOG_LEVEL:-DEBUG}
+    command: >
+      bash -c "
+        pip install --quiet -e '.[embedding]' &&
+        exec uvicorn team_memory_hub.server.app:create_app
+          --factory --host 0.0.0.0 --port 8000
+          --reload --reload-dir /app/src
+      "
     depends_on:
       - ollama
-    networks:
-      - tmh-net
     restart: unless-stopped
 
   ollama:
@@ -73,28 +75,22 @@ services:
 
   # --- prod profile: resource limits + logging ---
   tmh-prod:
-    build: .
-    image: xiaoc/team-memory-hub:latest
+    <<: *tmh-base
     container_name: team-memory-hub-prod
     profiles:
       - prod
     ports:
       - "${TMH_SERVER_PORT:-8000}:8000"
-    volumes:
-      - tmh-data:/app/data
-    env_file:
-      - path: .env
-        required: false
     environment:
-      - TMH_SERVER_HOST=0.0.0.0
-      - TMH_SERVER_PORT=8000
-      - TMH_DATABASE_PATH=/app/data/team_memory.db
-      - TMH_DATA_DIR=/app/data
-      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-CHANGE-ME-IN-PRODUCTION}
-      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
-      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
-      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
-      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-WARNING}
+      <<: *tmh-env
+      TMH_JWT_SECRET: ${TMH_JWT_SECRET:-CHANGE-ME-IN-PRODUCTION}
+      TMH_LOG_LEVEL: ${TMH_LOG_LEVEL:-WARNING}
+    command: >
+      bash -c "
+        pip install --quiet -e '.[embedding]' &&
+        exec uvicorn team_memory_hub.server.app:create_app
+          --factory --host 0.0.0.0 --port 8000
+      "
     depends_on:
       - ollama
     deploy:
@@ -110,8 +106,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-    networks:
-      - tmh-net
     restart: always
 
 networks:
@@ -120,4 +114,5 @@ networks:
 
 volumes:
   tmh-data:
+  tmh-pip-cache:
   ollama-data:

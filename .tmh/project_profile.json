@@ -1,0 +1,33 @@
+{
+  "root_path": "/mnt/d/Desktop/memory/claude-code-memory",
+  "name": "claude-code-memory",
+  "languages": [
+    "python"
+  ],
+  "frameworks": [
+    "fastapi"
+  ],
+  "package_managers": [
+    "hatch"
+  ],
+  "has_docker": true,
+  "docker_files": [
+    "Dockerfile",
+    "docker-compose.yml"
+  ],
+  "ci_providers": [],
+  "ci_files": [],
+  "linters": [
+    "ruff"
+  ],
+  "formatters": [],
+  "config_files": [
+    ".env.example",
+    ".gitignore",
+    "pyproject.toml"
+  ],
+  "test_frameworks": [
+    "pytest"
+  ],
+  "monorepo": false
+}
