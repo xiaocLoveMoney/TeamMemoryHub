@@ -1,13 +1,15 @@
 services:
   tmh:
     build: .
+    image: xiaoc/team-memory-hub:latest
     container_name: team-memory-hub
     ports:
-      - "8000:8000"
+      - "${TMH_SERVER_PORT:-8000}:8000"
     volumes:
       - tmh-data:/app/data
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       - TMH_SERVER_HOST=0.0.0.0
       - TMH_SERVER_PORT=8000
@@ -18,23 +20,103 @@ services:
       - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
       - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
       - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-INFO}
+    networks:
+      - tmh-net
+    restart: unless-stopped
+
+  # --- dev profile: hot-reload + ollama ---
+  tmh-dev:
+    build: .
+    container_name: team-memory-hub-dev
+    profiles:
+      - dev
+    ports:
+      - "${TMH_SERVER_PORT:-8000}:8000"
+    volumes:
+      - tmh-data:/app/data
+      - ./src:/app/src:ro
+      - ./main.py:/app/main.py:ro
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TMH_SERVER_HOST=0.0.0.0
+      - TMH_SERVER_PORT=8000
+      - TMH_SERVER_DEBUG=true
+      - TMH_DATABASE_PATH=/app/data/team_memory.db
+      - TMH_DATA_DIR=/app/data
+      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-dev-secret}
+      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
+      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
+      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
+      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-DEBUG}
+    command: ["uvicorn", "team_memory_hub.server.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "/app/src"]
     depends_on:
       - ollama
+    networks:
+      - tmh-net
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import httpx; r=httpx.get('http://localhost:8000/api/health'); assert r.status_code==200"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
 
   ollama:
     image: ollama/ollama:latest
     container_name: tmh-ollama
+    profiles:
+      - dev
+      - prod
     ports:
       - "11434:11434"
     volumes:
       - ollama-data:/root/.ollama
+    networks:
+      - tmh-net
     restart: unless-stopped
+
+  # --- prod profile: resource limits + logging ---
+  tmh-prod:
+    build: .
+    image: xiaoc/team-memory-hub:latest
+    container_name: team-memory-hub-prod
+    profiles:
+      - prod
+    ports:
+      - "${TMH_SERVER_PORT:-8000}:8000"
+    volumes:
+      - tmh-data:/app/data
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TMH_SERVER_HOST=0.0.0.0
+      - TMH_SERVER_PORT=8000
+      - TMH_DATABASE_PATH=/app/data/team_memory.db
+      - TMH_DATA_DIR=/app/data
+      - TMH_JWT_SECRET=${TMH_JWT_SECRET:-CHANGE-ME-IN-PRODUCTION}
+      - TMH_EMBEDDING_PROVIDER=${TMH_EMBEDDING_PROVIDER:-openai_compatible}
+      - TMH_EMBEDDING_BASE_URL=${TMH_EMBEDDING_BASE_URL:-http://ollama:11434}
+      - TMH_EMBEDDING_MODEL=${TMH_EMBEDDING_MODEL:-nomic-embed-text}
+      - TMH_LOG_LEVEL=${TMH_LOG_LEVEL:-WARNING}
+    depends_on:
+      - ollama
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+          cpus: "2.0"
+        reservations:
+          memory: 256m
+          cpus: "0.5"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    networks:
+      - tmh-net
+    restart: always
+
+networks:
+  tmh-net:
+    driver: bridge
 
 volumes:
   tmh-data:

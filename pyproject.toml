@@ -2,7 +2,24 @@
 name = "team-memory-hub"
 version = "1.6.0"
 description = "Team Memory Hub - AI context memory management and distribution system"
+readme = "README.md"
+license = {text = "MIT"}
 requires-python = ">=3.11"
+authors = [
+    {name = "xiaoc"},
+]
+keywords = ["ai", "memory", "context", "team", "mcp", "fastapi", "knowledge-base"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: Libraries",
+]
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.30.0",
@@ -38,6 +55,11 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.5.0",
 ]
+
+[project.urls]
+Homepage = "https://github.com/xiaoc/team-memory-hub"
+Repository = "https://github.com/xiaoc/team-memory-hub"
+"Bug Tracker" = "https://github.com/xiaoc/team-memory-hub/issues"
 
 [project.scripts]
 tmh = "team_memory_hub.cli:main"

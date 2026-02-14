@@ -48,26 +48,20 @@ AI 上下文记忆管理与分发系统 | AI Context Memory Management & Distrib
 
 ## 安装 | Installation
 
-### 方式一：pip 安装（推荐）| Option 1: pip install (recommended)
+### 方式一：pip 安装 | Option 1: pip install
 
 ```bash
-git clone <repo-url>
-cd team-memory-hub
-
-# 基础安装 | Basic install
-pip install -e .
+# 从 PyPI 安装 | Install from PyPI
+pip install team-memory-hub
 
 # 含 embedding 支持 | With embedding support
-pip install -e ".[embedding]"
+pip install team-memory-hub[embedding]
 
 # 含 LLM 支持 | With LLM support
-pip install -e ".[llm]"
+pip install team-memory-hub[llm]
 
 # 全功能安装 | Full install
-pip install -e ".[all]"
-
-# 开发环境 | Development
-pip install -e ".[dev]"
+pip install team-memory-hub[all]
 ```
 
 安装后 `tmh` 命令全局可用：
@@ -78,21 +72,37 @@ After installation, the `tmh` command is globally available:
 tmh --help
 ```
 
-### 方式二：Docker 部署 | Option 2: Docker Deployment
+### 方式二：Docker 部署（推荐）| Option 2: Docker (recommended)
 
 ```bash
-# 复制配置 | Copy config
+# 快速启动 | Quick start
+docker run -d -p 8000:8000 -v tmh-data:/app/data xiaoc/team-memory-hub
+
+# 或使用 docker compose | Or use docker compose
 cp .env.example .env
 # 编辑 .env 设置 TMH_JWT_SECRET | Edit .env to set TMH_JWT_SECRET
 
-# 启动 TMH + Ollama | Start TMH + Ollama
-docker-compose up -d
+# 默认模式：仅 TMH | Default: TMH only
+docker compose up -d
+
+# 开发模式：TMH（热重载）+ Ollama | Dev: TMH (hot-reload) + Ollama
+docker compose --profile dev up
+
+# 生产模式：TMH + Ollama（资源限制）| Prod: TMH + Ollama (resource limits)
+docker compose --profile prod up -d
 
 # 服务地址 | Service URLs:
 # API:       http://localhost:8000
 # Dashboard: http://localhost:8000/dashboard/
 # API Docs:  http://localhost:8000/docs
-# Ollama:    http://localhost:11434
+```
+
+### 方式三：开发环境 | Option 3: Development
+
+```bash
+git clone https://github.com/xiaoc/team-memory-hub.git
+cd team-memory-hub
+pip install -e ".[dev]"
 ```
 
 ---
